@@ -1,0 +1,2962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#101012" />
+  <title>Film Cam — Retro Digicam &amp; Polaroid Studio</title>
+
+  <!-- PWA Manifest & App Icons for Home Screen Installation -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter (UI), Space Mono (LCD), VT323 (Quartz Date), Caveat (Polaroid Handwriting) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+
+  <!-- Tone.js for procedural mechanical camera shutter & film wind sounds -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+
+  <style>
+    :root {
+      --bg-body: #0f0f12;
+      --bg-deck: #17171b;
+      --bg-panel: #1f1f24;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent-amber: #ff9c2a;
+      --accent-orange: #ff6b2b;
+      --accent-red: #ff3b30;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input[type="text"],
+    textarea {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-body);
+      color: #f4f4f6;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Subtle tactile vintage leatherette background texture using pure CSS gradients */
+    .leather-bg {
+      background-color: #101013;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+        radial-gradient(rgba(0, 0, 0, 0.45) 1px, transparent 0);
+      background-size: 6px 6px;
+      background-position: 0 0, 3px 3px;
+    }
+
+    /* Brushed metallic top plate feel */
+    .metal-strip {
+      background: linear-gradient(180deg, #2b2b31 0%, #1b1b20 55%, #151519 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* LCD Counter Window */
+    .lcd-window {
+      font-family: 'Space Mono', monospace;
+      background: linear-gradient(180deg, #0b0d0a 0%, #141911 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08);
+      color: #ffb84d;
+      text-shadow: 0 0 8px rgba(255, 156, 42, 0.45);
+    }
+
+    /* Tactile hardware shutter button */
+    .shutter-outer {
+      background: conic-gradient(from 180deg, #e5e5e7, #9c9ca3, #f3f3f6, #8f8f97, #e5e5e7);
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.65),
+        0 0 0 3px #121215,
+        0 0 0 5px rgba(255, 255, 255, 0.12),
+        inset 0 2px 3px rgba(255, 255, 255, 0.9);
+      transition: transform 0.09s ease, box-shadow 0.09s ease;
+    }
+
+    .shutter-outer:active {
+      transform: scale(0.92);
+      box-shadow:
+        0 2px 8px rgba(0, 0, 0, 0.75),
+        0 0 0 3px #121215,
+        0 0 0 5px rgba(255, 156, 42, 0.45);
+    }
+
+    .shutter-inner {
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #d4d4d8 65%, #9ca3af 100%);
+      border: 2px solid #27272a;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.95);
+    }
+
+    /* Hide scrollbars cleanly for horizontal film/frame carousels */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Custom thin styled range sliders */
+    input[type="range"].cam-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+    }
+    input[type="range"].cam-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffd180, #ff8f26);
+      border: 2px solid #18181b;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+    input[type="range"].cam-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffd180, #ff8f26);
+      border: 2px solid #18181b;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+
+    /* Viewfinder bezel shadow */
+    .viewfinder-bezel {
+      background: #0a0a0c;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, 0.9),
+        0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Quartz orange date stamp preview text */
+    .date-stamp-text {
+      font-family: 'VT323', monospace;
+      color: #ff7a29;
+      text-shadow:
+        0 0 6px rgba(255, 84, 0, 0.9),
+        0 0 12px rgba(255, 110, 20, 0.55),
+        1px 1px 0 rgba(120, 15, 0, 0.8);
+      letter-spacing: 0.08em;
+    }
+
+    /* Flash white burst animation */
+    @keyframes flashBurst {
+      0% { opacity: 0; }
+      12% { opacity: 0.98; }
+      100% { opacity: 0; }
+    }
+    .flash-active {
+      animation: flashBurst 0.42s ease-out forwards;
+    }
+
+    /* Focus bracket pop animation */
+    @keyframes focusPulse {
+      0% { transform: translate(-50%, -50%) scale(1.45); opacity: 0; }
+      35% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      80% { transform: translate(-50%, -50%) scale(1); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0; }
+    }
+    .focus-ring {
+      animation: focusPulse 0.85s ease-out forwards;
+    }
+
+    /* Polaroid developing emulsion reveal */
+    @keyframes developPolaroid {
+      0% { filter: brightness(0.28) contrast(0.65) sepia(0.85) blur(3px); transform: translateY(10px) scale(0.96); }
+      35% { filter: brightness(0.68) contrast(0.82) sepia(0.45) blur(1px); transform: translateY(0) scale(1); }
+      100% { filter: brightness(1) contrast(1) sepia(0) blur(0); transform: translateY(0) scale(1); }
+    }
+    .developing {
+      animation: developPolaroid 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Safe padding helpers */
+    .safe-top { padding-top: max(0.5rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(0.65rem, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="leather-bg flex flex-col items-center justify-center w-full h-full">
+
+  <!-- Outer responsive studio shell (phone-width on desktop, full-screen on mobile) -->
+  <div id="app-shell" class="relative flex flex-col w-full max-w-[460px] h-full sm:h-[94dvh] sm:max-h-[900px] sm:rounded-[30px] sm:border sm:border-white/15 sm:shadow-[0_24px_80px_rgba(0,0,0,0.85)] overflow-hidden bg-[#121216]">
+
+    <!-- Flash Overlay -->
+    <div id="flash-overlay" class="pointer-events-none absolute inset-0 z-50 bg-white opacity-0"></div>
+
+    <!-- Countdown Overlay -->
+    <div id="countdown-overlay" class="pointer-events-none hidden absolute inset-0 z-40 items-center justify-center bg-black/35">
+      <div id="countdown-num" class="font-mono text-8xl font-bold text-[#ffb84d] drop-shadow-[0_0_24px_rgba(255,156,42,0.85)]">3</div>
+    </div>
+
+    <!-- Toast Message Bar (replaces alert()) -->
+    <div id="toast" class="pointer-events-none absolute left-1/2 top-16 z-50 -translate-x-1/2 translate-y-2 opacity-0 transition-all duration-200 px-3.5 py-2 rounded-full bg-zinc-900/95 border border-white/15 text-xs font-medium text-amber-200 shadow-xl whitespace-nowrap max-w-[90%] truncate">
+      Ready to shoot
+    </div>
+
+    <!-- Hidden File Input for importing photos from phone gallery -->
+    <input id="file-input" type="file" accept="image/*" class="hidden" />
+
+    <!-- ======================== TOP HARDWARE BAR ======================== -->
+    <header class="metal-strip safe-top relative z-20 flex items-center justify-between px-3 pb-2.5 shrink-0">
+      <!-- Left: Brand LED + Back button (in editor) -->
+      <div class="flex items-center gap-2">
+        <button id="btn-back-cam" class="hidden items-center gap-1 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 px-2.5 py-1.5 text-xs font-medium text-zinc-100 border border-white/10 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span>Cam</span>
+        </button>
+        <div id="brand-badge" class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#ff4d2e] shadow-[0_0_8px_#ff4d2e]"></span>
+          <span class="text-xs font-bold tracking-[0.16em] text-zinc-100">FILM CAM</span>
+        </div>
+      </div>
+
+      <!-- Center: LCD Film Roll Counter -->
+      <div class="lcd-window flex items-center gap-2 px-2.5 py-1 rounded-lg text-[11px] leading-none">
+        <span id="lcd-cam-name" class="font-bold text-amber-300">CCD R</span>
+        <span class="opacity-40">|</span>
+        <span id="lcd-counter">00/36</span>
+      </div>
+
+      <!-- Right: Quick Controls -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-flash" title="Flash" class="p-2 rounded-full bg-white/5 hover:bg-white/15 active:scale-95 text-zinc-300 border border-white/10 transition">
+          <svg id="icon-flash" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </button>
+        <button id="btn-sound" title="Shutter Sound" class="p-2 rounded-full bg-white/5 hover:bg-white/15 active:scale-95 text-amber-300 border border-white/10 transition">
+          <svg id="icon-sound" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================== MAIN VIEWPORT AREA ======================== -->
+    <main class="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+
+      <!-- ========= VIEW 1: LIVE CAMERA ========= -->
+      <section id="view-camera" class="flex flex-col w-full h-full">
+        <!-- Viewfinder Stage -->
+        <div class="relative flex-1 min-h-0 flex items-center justify-center p-2.5 sm:p-3 overflow-hidden">
+          <div id="viewfinder-container" class="viewfinder-bezel relative w-full h-full max-h-full rounded-2xl overflow-hidden flex items-center justify-center cursor-crosshair">
+
+            <!-- Video Live Feed -->
+            <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover transition-transform duration-150"></video>
+
+            <!-- Live Fisheye Ring Guide -->
+            <div id="live-fisheye-mask" class="pointer-events-none hidden absolute inset-0 rounded-full border-[18px] border-black/95 shadow-[inset_0_0_32px_rgba(0,0,0,0.95)] scale-110"></div>
+
+            <!-- Live Light Leak Soft Preview Overlay -->
+            <div id="live-leak-overlay" class="pointer-events-none absolute inset-0 opacity-0 mix-blend-screen transition-opacity duration-200"></div>
+
+            <!-- Live Grain Overlay (CSS noise simulation for viewfinder) -->
+            <div id="live-vignette-overlay" class="pointer-events-none absolute inset-0 transition-opacity duration-200" style="background: radial-gradient(circle, rgba(0,0,0,0) 52%, rgba(0,0,0,0.62) 100%);"></div>
+
+            <!-- Rule of Thirds Grid Overlay -->
+            <div id="grid-overlay" class="pointer-events-none hidden absolute inset-0 grid grid-cols-3 grid-rows-3">
+              <div class="border-r border-b border-white/25"></div>
+              <div class="border-r border-b border-white/25"></div>
+              <div class="border-b border-white/25"></div>
+              <div class="border-r border-b border-white/25"></div>
+              <div class="border-r border-b border-white/25"></div>
+              <div class="border-b border-white/25"></div>
+              <div class="border-r border-white/25"></div>
+              <div class="border-r border-white/25"></div>
+              <div></div>
+            </div>
+
+            <!-- Tap-to-Focus Box -->
+            <div id="focus-box" class="pointer-events-none hidden absolute w-16 h-16 border-2 border-amber-400/90 rounded-sm shadow-[0_0_12px_rgba(255,180,60,0.45)]">
+              <div class="w-1.5 h-1.5 bg-amber-400 rounded-full absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+            </div>
+
+            <!-- Viewfinder Mini HUD (top inside LCD) -->
+            <div class="pointer-events-none absolute top-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-mono tracking-wider text-white/85 drop-shadow">
+              <div class="flex items-center gap-2 bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/10">
+                <span class="text-emerald-400">●</span>
+                <span id="hud-ratio">3:4</span>
+                <span class="opacity-40">•</span>
+                <span id="hud-frame">FULL</span>
+              </div>
+              <div id="hud-timer" class="hidden bg-amber-500/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full">3S</div>
+              <div class="bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/10 text-amber-300">
+                <span id="hud-iso">ISO 400</span>
+              </div>
+            </div>
+
+            <!-- Live Date Stamp Preview (bottom right inside LCD) -->
+            <div id="live-date-stamp" class="pointer-events-none absolute bottom-3 right-3.5 text-xl sm:text-2xl date-stamp-text leading-none">
+              '26 12 19
+            </div>
+
+            <!-- Fallback UI if camera permission blocked or unavailable -->
+            <div id="camera-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-5 text-center bg-gradient-to-b from-zinc-900 via-[#15151a] to-black">
+              <div class="w-14 h-14 mb-3 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-600/20 border border-amber-400/30 flex items-center justify-center shadow-inner">
+                <svg class="w-7 h-7 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              </div>
+              <h2 class="text-sm font-semibold text-zinc-100 mb-1">Camera Ready / Import a Shot</h2>
+              <p id="fallback-reason" class="text-xs text-zinc-400 max-w-[260px] mb-4 leading-relaxed">
+                Allow camera access to shoot live, pick any photo from your phone, or open a sample retro shot below.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+                <button id="btn-retry-cam" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-semibold text-white border border-white/15 transition">
+                  Enable Camera
+                </button>
+                <button id="btn-fallback-upload" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 active:scale-95 text-xs font-semibold text-zinc-950 shadow-lg transition">
+                  Add Photo
+                </button>
+              </div>
+              <div class="w-full max-w-[280px]">
+                <p class="text-[10px] font-mono uppercase tracking-widest text-zinc-500 mb-2">Or Try Instant Sample Shots</p>
+                <div class="grid grid-cols-3 gap-2">
+                  <button data-sample="sunset" class="sample-btn group relative aspect-[3/4] rounded-xl overflow-hidden border border-white/15 hover:border-amber-400/70 transition active:scale-95">
+                    <canvas class="sample-thumb w-full h-full object-cover" data-scene="sunset"></canvas>
+                    <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent text-[9px] font-semibold text-amber-100 py-1">Sunset</span>
+                  </button>
+                  <button data-sample="tokyo" class="sample-btn group relative aspect-[3/4] rounded-xl overflow-hidden border border-white/15 hover:border-amber-400/70 transition active:scale-95">
+                    <canvas class="sample-thumb w-full h-full object-cover" data-scene="tokyo"></canvas>
+                    <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent text-[9px] font-semibold text-cyan-100 py-1">Neon Night</span>
+                  </button>
+                  <button data-sample="cafe" class="sample-btn group relative aspect-[3/4] rounded-xl overflow-hidden border border-white/15 hover:border-amber-400/70 transition active:scale-95">
+                    <canvas class="sample-thumb w-full h-full object-cover" data-scene="cafe"></canvas>
+                    <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent text-[9px] font-semibold text-orange-100 py-1">Cafe Latte</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Secondary Camera Toolbar Strip (Aspect, Grid, Timer, Fisheye, Flip) -->
+        <div class="px-3 py-1.5 flex items-center justify-between gap-1.5 bg-[#151519] border-t border-white/5 shrink-0">
+          <button id="btn-ratio" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-[11px] font-mono font-bold text-zinc-200 border border-white/10">3:4</button>
+          <button id="btn-grid" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-[11px] font-medium text-zinc-300 border border-white/10">Grid</button>
+          <button id="btn-timer" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-[11px] font-medium text-zinc-300 border border-white/10">Timer</button>
+          <button id="btn-cam-fisheye" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-[11px] font-medium text-zinc-300 border border-white/10">Fisheye</button>
+          <button id="btn-samples-quick" class="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 active:scale-95 text-[11px] font-medium text-amber-300 border border-amber-400/25">Samples</button>
+          <button id="btn-flip" title="Flip Camera" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-zinc-200 border border-white/10">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+        </div>
+
+        <!-- Horizontal Vintage Camera Shelf (Film Cam style) -->
+        <div class="px-2 py-2 bg-[#131317] border-t border-white/5 shrink-0">
+          <div id="camera-shelf" class="flex items-center gap-2 overflow-x-auto no-scrollbar px-1"></div>
+        </div>
+
+        <!-- Bottom Tactile Shutter Deck -->
+        <div class="safe-bottom px-4 pt-2 pb-2.5 flex items-center justify-between bg-gradient-to-b from-[#17171c] to-[#111114] border-t border-white/10 shrink-0">
+          <!-- Left: Film Roll Gallery + Import Photo -->
+          <div class="flex items-center gap-2.5">
+            <button id="btn-open-roll" class="relative w-12 h-12 rounded-xl overflow-hidden bg-zinc-800 border border-white/20 shadow-inner active:scale-95 transition flex items-center justify-center">
+              <img id="roll-thumb-img" alt="Film Roll" class="hidden w-full h-full object-cover" />
+              <svg id="roll-thumb-icon" class="w-5 h-5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              <span id="roll-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-[10px] font-bold text-black flex items-center justify-center">0</span>
+            </button>
+            <button id="btn-import-photo" class="flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 active:scale-95 transition">
+              <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span class="text-[10px] font-medium text-zinc-200">Add</span>
+            </button>
+          </div>
+
+          <!-- Center: Big Metallic Shutter Button -->
+          <button id="btn-shutter" aria-label="Take Photo" class="shutter-outer w-[70px] h-[70px] rounded-full flex items-center justify-center p-1.5">
+            <span class="shutter-inner w-full h-full rounded-full flex items-center justify-center">
+              <span class="w-3 h-3 rounded-full bg-[#ff4526]/80"></span>
+            </span>
+          </button>
+
+          <!-- Right: Quick Polaroid / Camera Frame Switch -->
+          <div class="flex items-center gap-2.5">
+            <button id="btn-quick-frame" class="flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 active:scale-95 transition">
+              <svg class="w-4 h-4 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="6.5" y="5.5" width="11" height="10" rx="0.5"/></svg>
+              <span id="quick-frame-label" class="text-[10px] font-medium text-zinc-200">Frame</span>
+            </button>
+            <button id="btn-zoom-toggle" class="w-12 h-12 rounded-xl bg-zinc-900 border border-white/15 active:scale-95 transition flex flex-col items-center justify-center">
+              <span id="zoom-val" class="font-mono text-xs font-bold text-amber-300">1.0x</span>
+              <span class="text-[9px] text-zinc-500 uppercase">Lens</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========= VIEW 2: DARKROOM & POLAROID/CAMERA FRAME STUDIO ========= -->
+      <section id="view-editor" class="hidden flex-col w-full h-full">
+        <!-- High-Res Live Canvas Stage -->
+        <div class="relative flex-1 min-h-0 flex items-center justify-center p-3 overflow-hidden bg-[radial-gradient(circle_at_center,#22222a_0%,#111114_78%)]">
+          <canvas id="editor-canvas" class="max-w-full max-h-full w-auto h-auto rounded-lg shadow-[0_18px_48px_rgba(0,0,0,0.8)]"></canvas>
+          <div id="processing-pill" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/75 border border-white/15 text-[10px] font-mono text-amber-300">
+            Developing...
+          </div>
+        </div>
+
+        <!-- Tab Selector Bar -->
+        <div class="grid grid-cols-4 gap-1 px-2.5 py-2 bg-[#16161b] border-t border-white/10 shrink-0">
+          <button data-tab="films" class="editor-tab py-1.5 rounded-lg text-[11px] font-semibold transition bg-amber-500/20 text-amber-300 border border-amber-400/35">FILMS</button>
+          <button data-tab="frames" class="editor-tab py-1.5 rounded-lg text-[11px] font-semibold transition text-zinc-400 hover:text-zinc-200 border border-transparent">PAPER/CAM</button>
+          <button data-tab="effects" class="editor-tab py-1.5 rounded-lg text-[11px] font-semibold transition text-zinc-400 hover:text-zinc-200 border border-transparent">EFFECTS</button>
+          <button data-tab="adjust" class="editor-tab py-1.5 rounded-lg text-[11px] font-semibold transition text-zinc-400 hover:text-zinc-200 border border-transparent">ADJUST</button>
+        </div>
+
+        <!-- Tab Panels Container -->
+        <div class="h-[158px] px-3 py-2.5 bg-[#121216] border-t border-white/5 overflow-y-auto shrink-0">
+
+          <!-- Tab 1: FILMS -->
+          <div id="panel-films" class="tab-panel flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Vintage Cameras &amp; Film Stocks</span>
+              <span id="editor-film-desc" class="text-[10px] text-amber-300/90 truncate max-w-[180px]">Early 2000s Cybershot CCD</span>
+            </div>
+            <div id="editor-films-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- Tab 2: PAPER & CAMERA FRAMES -->
+          <div id="panel-frames" class="tab-panel hidden flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Polaroid Paper &amp; Camera Around Pic</span>
+              <button id="btn-edit-caption-jump" class="text-[10px] font-semibold text-amber-300 underline underline-offset-2">Edit Caption</button>
+            </div>
+            <div id="editor-frames-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- Tab 3: ANALOG EFFECTS -->
+          <div id="panel-effects" class="tab-panel hidden flex flex-col gap-2.5">
+            <!-- Quick Toggle Row -->
+            <div class="grid grid-cols-4 gap-1.5">
+              <button id="fx-date-toggle" class="px-2 py-1.5 rounded-lg text-[10px] font-semibold border border-amber-400/40 bg-amber-500/20 text-amber-200 transition">Date Stamp</button>
+              <button id="fx-dust-toggle" class="px-2 py-1.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-zinc-300 transition">Dust/Scratch</button>
+              <button id="fx-fisheye-toggle" class="px-2 py-1.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-zinc-300 transition">Fisheye</button>
+              <button id="fx-shuffle-leak" class="px-2 py-1.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-zinc-300 transition">New Leak</button>
+            </div>
+            <!-- Light Leak Picker -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <span class="text-[10px] font-mono text-zinc-400 shrink-0 mr-1">LEAK:</span>
+              <button data-leak="none" class="leak-btn px-2.5 py-1 rounded-full text-[10px] font-medium border border-white/15 bg-white/5 text-zinc-300 shrink-0">Off</button>
+              <button data-leak="amber" class="leak-btn px-2.5 py-1 rounded-full text-[10px] font-medium border border-white/15 bg-white/5 text-amber-200 shrink-0">Warm Amber</button>
+              <button data-leak="magenta" class="leak-btn px-2.5 py-1 rounded-full text-[10px] font-medium border border-white/15 bg-white/5 text-pink-200 shrink-0">Crimson Glow</button>
+              <button data-leak="rainbow" class="leak-btn px-2.5 py-1 rounded-full text-[10px] font-medium border border-white/15 bg-white/5 text-cyan-200 shrink-0">Prism</button>
+              <button data-leak="burn" class="leak-btn px-2.5 py-1 rounded-full text-[10px] font-medium border border-white/15 bg-white/5 text-orange-200 shrink-0">Edge Burn</button>
+            </div>
+            <!-- Sliders -->
+            <div class="grid grid-cols-2 gap-x-4 gap-y-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-300 mb-1"><span>Film Grain</span><span id="val-grain" class="font-mono text-amber-300">25%</span></div>
+                <input id="sl-grain" type="range" min="0" max="100" value="25" class="cam-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-300 mb-1"><span>Bloom / Halo</span><span id="val-bloom" class="font-mono text-amber-300">22%</span></div>
+                <input id="sl-bloom" type="range" min="0" max="100" value="22" class="cam-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-300 mb-1"><span>Vignette</span><span id="val-vignette" class="font-mono text-amber-300">35%</span></div>
+                <input id="sl-vignette" type="range" min="0" max="100" value="35" class="cam-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-300 mb-1"><span>Leak Power</span><span id="val-leak" class="font-mono text-amber-300">55%</span></div>
+                <input id="sl-leak" type="range" min="0" max="100" value="55" class="cam-slider" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: ADJUST + POLAROID CAPTION & DATE -->
+          <div id="panel-adjust" class="tab-panel hidden flex flex-col gap-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="input-caption" class="block text-[9px] font-mono uppercase text-zinc-400 mb-0.5">Polaroid Caption</label>
+                <input id="input-caption" type="text" maxlength="38" placeholder="golden hour memories..." class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label for="input-date" class="block text-[9px] font-mono uppercase text-zinc-400 mb-0.5">Date Stamp Text</label>
+                <input id="input-date" type="text" maxlength="12" value="'26 12 19" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/15 text-xs font-mono text-amber-300 focus:outline-none focus:border-amber-400" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-300 mb-1"><span>Exposure</span><span id="val-exp" class="font-mono text-amber-300">0</span></div>
+                <input id="sl-exp" type="range" min="-50" max="50" value="0" class="cam-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-300 mb-1"><span>Warmth</span><span id="val-warmth" class="font-mono text-amber-300">0</span></div>
+                <input id="sl-warmth" type="range" min="-50" max="50" value="0" class="cam-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-300 mb-1"><span>Contrast</span><span id="val-contrast" class="font-mono text-amber-300">0</span></div>
+                <input id="sl-contrast" type="range" min="-40" max="50" value="0" class="cam-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-300 mb-1"><span>Film Fade</span><span id="val-fade" class="font-mono text-amber-300">0</span></div>
+                <input id="sl-fade" type="range" min="0" max="60" value="0" class="cam-slider" />
+              </div>
+            </div>
+            <button id="btn-reset-adjust" class="self-end text-[10px] font-mono text-zinc-400 hover:text-amber-300 transition">Reset Sliders</button>
+          </div>
+
+        </div>
+
+        <!-- Bottom Export Action Bar -->
+        <div class="safe-bottom px-3 py-2.5 bg-[#17171c] border-t border-white/10 flex items-center gap-2 shrink-0">
+          <button id="btn-editor-import" class="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-semibold text-zinc-100 border border-white/10 transition shrink-0">
+            Add Photo
+          </button>
+          <button id="btn-save-roll" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-xs font-semibold text-amber-200 border border-amber-400/25 transition shrink-0">
+            Save Roll
+          </button>
+          <button id="btn-share" class="hidden px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-semibold text-zinc-100 border border-white/10 transition shrink-0">
+            Share
+          </button>
+          <button id="btn-download" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#ffb84d] via-[#ff9824] to-[#ff6f24] hover:brightness-110 active:scale-[0.98] text-xs font-bold text-zinc-950 shadow-[0_6px_18px_rgba(255,140,30,0.4)] transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Download PNG</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ======================== MODAL: FILM ROLL CONTACT SHEET ======================== -->
+    <div id="modal-roll" class="hidden absolute inset-0 z-40 flex flex-col bg-[#101014]/98 backdrop-blur-md">
+      <div class="metal-strip safe-top flex items-center justify-between px-4 pb-3 shrink-0">
+        <div>
+          <h3 class="text-xs font-bold tracking-[0.14em] text-amber-300">FILM ROLL • LAB ENVELOPE</h3>
+          <p id="roll-count-label" class="text-[10px] font-mono text-zinc-400">0 exposures saved locally</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-clear-roll" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-[10px] font-semibold text-red-300 border border-red-400/25 transition">Clear</button>
+          <button id="btn-close-roll" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/15 transition">Close</button>
+        </div>
+      </div>
+      <div id="roll-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
+    </div>
+
+    <!-- ======================== MODAL: SAMPLE SHOTS PICKER ======================== -->
+    <div id="modal-samples" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+      <div class="w-full max-w-[360px] rounded-2xl bg-[#19191f] border border-white/15 p-4 shadow-2xl">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Try Retro Sample Shots</h3>
+            <p class="text-[11px] text-zinc-400">Test every film, Polaroid paper &amp; camera frame</p>
+          </div>
+          <button id="btn-close-samples" class="p-1.5 rounded-lg bg-white/10 text-zinc-300 hover:text-white">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button data-sample="sunset" class="sample-btn relative aspect-[3/4] rounded-xl overflow-hidden border border-white/15 hover:border-amber-400 active:scale-95 transition">
+            <canvas class="sample-thumb w-full h-full object-cover" data-scene="sunset"></canvas>
+            <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent text-[10px] font-semibold text-amber-100 py-1.5">Sunset</span>
+          </button>
+          <button data-sample="tokyo" class="sample-btn relative aspect-[3/4] rounded-xl overflow-hidden border border-white/15 hover:border-amber-400 active:scale-95 transition">
+            <canvas class="sample-thumb w-full h-full object-cover" data-scene="tokyo"></canvas>
+            <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent text-[10px] font-semibold text-cyan-100 py-1.5">Neon Night</span>
+          </button>
+          <button data-sample="cafe" class="sample-btn relative aspect-[3/4] rounded-xl overflow-hidden border border-white/15 hover:border-amber-400 active:scale-95 transition">
+            <canvas class="sample-thumb w-full h-full object-cover" data-scene="cafe"></canvas>
+            <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent text-[10px] font-semibold text-orange-100 py-1.5">Morning Cafe</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== MODAL: CONFIRM CLEAR ======================== -->
+    <div id="modal-confirm" class="hidden absolute inset-0 z-50 items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+      <div class="w-full max-w-[300px] rounded-2xl bg-[#1a1a20] border border-white/15 p-4 text-center shadow-2xl">
+        <h3 class="text-sm font-bold text-white mb-1">Clear Film Roll?</h3>
+        <p class="text-xs text-zinc-400 mb-4">This removes all saved exposures from your local browser roll.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-confirm-cancel" class="py-2 rounded-xl bg-white/10 text-xs font-semibold text-zinc-200 hover:bg-white/15">Cancel</button>
+          <button id="btn-confirm-yes" class="py-2 rounded-xl bg-red-500 text-xs font-semibold text-white hover:bg-red-400">Clear All</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ====================================================================== -->
+  <!--                          APPLICATION SCRIPT                            -->
+  <!-- ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------
+       * 1. FILM CAMERA PRESETS (Inspired by Film Cam - Vintage Camera)
+       * ------------------------------------------------------------------ */
+      const FILM_PRESETS = [
+        {
+          id: 'ccd_r', name: 'CCD R', badge: '#38bdf8', iso: 'ISO 200',
+          desc: 'Early 2000s Cybershot CCD glow',
+          css: 'contrast(1.12) saturate(1.14) brightness(1.03) hue-rotate(-3deg)',
+          params: { exp: 4, contrast: 18, sat: 1.16, warmth: -10, tint: -2, fade: 8, shRGB: [-4, 4, 14], hiRGB: [10, 12, 8], grain: 18, bloom: 28, vignette: 26, haloRed: false, leakDefault: 'none', leakPower: 40, bw: false }
+        },
+        {
+          id: 'd_classic', name: 'D Classic', badge: '#f59e0b', iso: 'ISO 400',
+          desc: 'Signature Film Cam warm everyday look',
+          css: 'contrast(1.06) saturate(1.08) sepia(0.14)',
+          params: { exp: 3, contrast: 12, sat: 1.08, warmth: 12, tint: 2, fade: 12, shRGB: [6, 4, -8], hiRGB: [16, 10, -4], grain: 22, bloom: 20, vignette: 32, haloRed: false, leakDefault: 'none', leakPower: 45, bw: false }
+        },
+        {
+          id: 'k_funs', name: 'K Funs', badge: '#facc15', iso: 'ISO 800',
+          desc: 'Disposable FunSaver high-sat punch',
+          css: 'contrast(1.16) saturate(1.28) sepia(0.12)',
+          params: { exp: 4, contrast: 22, sat: 1.28, warmth: 14, tint: -4, fade: 16, shRGB: [-6, 10, -4], hiRGB: [18, 14, -8], grain: 32, bloom: 24, vignette: 42, haloRed: false, leakDefault: 'amber', leakPower: 42, bw: false }
+        },
+        {
+          id: 'grn', name: 'GRN', badge: '#64748b', iso: 'ISO 400',
+          desc: 'Ricoh GR muted negative cool blue',
+          css: 'contrast(1.08) saturate(0.84) brightness(0.99)',
+          params: { exp: -2, contrast: 14, sat: 0.80, warmth: -12, tint: -3, fade: 14, shRGB: [-6, 2, 12], hiRGB: [2, 6, 10], grain: 26, bloom: 10, vignette: 30, haloRed: false, leakDefault: 'none', leakPower: 30, bw: false }
+        },
+        {
+          id: 'fc_100', name: 'FC 100', badge: '#34d399', iso: 'ISO 100',
+          desc: 'Fujicolor 100 airy pastel greens',
+          css: 'contrast(1.02) saturate(1.08) brightness(1.04)',
+          params: { exp: 6, contrast: 6, sat: 1.08, warmth: -4, tint: -8, fade: 10, shRGB: [-6, 10, 6], hiRGB: [8, 10, 6], grain: 14, bloom: 18, vignette: 20, haloRed: false, leakDefault: 'none', leakPower: 30, bw: false }
+        },
+        {
+          id: 'portra_160', name: 'Portra 160', badge: '#fb923c', iso: 'ISO 160',
+          desc: 'Creamy warm golden portrait tones',
+          css: 'contrast(0.98) saturate(0.98) sepia(0.18) brightness(1.05)',
+          params: { exp: 7, contrast: 4, sat: 0.96, warmth: 16, tint: 5, fade: 18, shRGB: [10, 4, -2], hiRGB: [20, 12, 0], grain: 18, bloom: 26, vignette: 18, haloRed: false, leakDefault: 'none', leakPower: 35, bw: false }
+        },
+        {
+          id: 'gold_200', name: 'Gold 200', badge: '#eab308', iso: 'ISO 200',
+          desc: 'Sunny golden nostalgic 90s memories',
+          css: 'contrast(1.08) saturate(1.18) sepia(0.24)',
+          params: { exp: 5, contrast: 14, sat: 1.16, warmth: 24, tint: 2, fade: 14, shRGB: [10, 2, -14], hiRGB: [26, 16, -10], grain: 24, bloom: 22, vignette: 34, haloRed: false, leakDefault: 'amber', leakPower: 35, bw: false }
+        },
+        {
+          id: 'halo_800', name: 'Halo 800', badge: '#f43f5e', iso: 'ISO 800',
+          desc: 'Cinema tungsten teal + red halation',
+          css: 'contrast(1.16) saturate(1.12) hue-rotate(-8deg)',
+          params: { exp: -2, contrast: 20, sat: 1.10, warmth: -18, tint: 2, fade: 12, shRGB: [-14, 12, 22], hiRGB: [24, 6, 4], grain: 30, bloom: 46, vignette: 38, haloRed: true, leakDefault: 'magenta', leakPower: 38, bw: false }
+        },
+        {
+          id: 'fn_1600', name: 'FN 1600', badge: '#a78bfa', iso: 'ISO 1600',
+          desc: 'Moody Natura high-speed night grain',
+          css: 'contrast(1.08) saturate(0.92) brightness(1.02) sepia(0.1)',
+          params: { exp: 2, contrast: 12, sat: 0.90, warmth: 4, tint: 6, fade: 22, shRGB: [2, -2, 12], hiRGB: [14, 8, 12], grain: 48, bloom: 30, vignette: 40, haloRed: false, leakDefault: 'none', leakPower: 40, bw: false }
+        },
+        {
+          id: 'slide_50', name: 'Slide 50', badge: '#06b6d4', iso: 'ISO 50',
+          desc: 'Vivid retro slide projector contrast',
+          css: 'contrast(1.26) saturate(1.30) brightness(1.02)',
+          params: { exp: 2, contrast: 28, sat: 1.28, warmth: -4, tint: 4, fade: 6, shRGB: [-8, -2, 14], hiRGB: [14, 10, 4], grain: 16, bloom: 14, vignette: 44, haloRed: false, leakDefault: 'none', leakPower: 35, bw: false }
+        },
+        {
+          id: 'rz_67', name: 'RZ 67', badge: '#d6d3d1', iso: 'ISO 400',
+          desc: 'Medium format editorial softness',
+          css: 'contrast(1.04) saturate(0.94) sepia(0.08)',
+          params: { exp: 4, contrast: 8, sat: 0.94, warmth: 8, tint: 2, fade: 20, shRGB: [4, 6, 4], hiRGB: [14, 12, 8], grain: 16, bloom: 20, vignette: 24, haloRed: false, leakDefault: 'none', leakPower: 30, bw: false }
+        },
+        {
+          id: 'tri_x', name: 'Tri-X 400', badge: '#e4e4e7', iso: 'B&W 400',
+          desc: 'Classic gritty black & white film',
+          css: 'grayscale(1) contrast(1.28) brightness(1.02)',
+          params: { exp: 2, contrast: 28, sat: 0, warmth: 0, tint: 0, fade: 14, shRGB: [0, 0, 0], hiRGB: [0, 0, 0], grain: 38, bloom: 12, vignette: 42, haloRed: false, leakDefault: 'none', leakPower: 35, bw: true }
+        }
+      ];
+
+      /* ------------------------------------------------------------------
+       * 2. FRAMES: POLAROID PAPERS & CAMERA-AROUND-PIC BODIES
+       * ------------------------------------------------------------------ */
+      const FRAME_PRESETS = [
+        { id: 'none', name: 'Full', type: 'none', preview: 'linear-gradient(135deg,#27272a,#3f3f46)' },
+        { id: 'polaroid', name: 'Polaroid', type: 'paper', preview: '#f5f2eb' },
+        { id: 'polaroid_cream', name: 'Aged Paper', type: 'paper', preview: '#eadbbf' },
+        { id: 'polaroid_black', name: 'Black Inst', type: 'paper', preview: '#1d1d21' },
+        { id: 'instax', name: 'Instax Mini', type: 'paper', preview: 'linear-gradient(180deg,#fdfdfd,#eef2f6)' },
+        { id: 'washi', name: 'Washi Tape', type: 'paper', preview: 'linear-gradient(135deg,#f8f4ec 65%,#e4a988 66%)' },
+        { id: 'film35', name: '35mm Strip', type: 'paper', preview: 'linear-gradient(90deg,#111 22%,#ff8f26 50%,#111 78%)' },
+        { id: 'cam_silver', name: 'Silver Cam', type: 'camera', preview: 'linear-gradient(145deg,#e4e4e7,#9ca3af)' },
+        { id: 'cam_rangefinder', name: 'Retro M', type: 'camera', preview: 'linear-gradient(180deg,#d4d4d8 28%,#18181b 29%)' },
+        { id: 'cam_instant', name: 'Instant Cam', type: 'camera', preview: 'linear-gradient(180deg,#f5f0e6 42%,#ff5c39 45%,#3b82f6 52%,#222 55%)' },
+        { id: 'cam_pink', name: 'Y2K Pink', type: 'camera', preview: 'linear-gradient(145deg,#fbcfe8,#f472b6)' }
+      ];
+
+      /* ------------------------------------------------------------------
+       * 3. GLOBAL APP STATE
+       * ------------------------------------------------------------------ */
+      const today = new Date();
+      const defaultDateStr = `'${String(today.getFullYear()).slice(2)} ${String(today.getMonth() + 1).padStart(2, '0')} ${String(today.getDate()).padStart(2, '0')}`;
+
+      const state = {
+        view: 'camera', // 'camera' | 'editor'
+        filmId: 'ccd_r',
+        frameId: 'none',
+        ratio: '3:4', // '3:4' | '1:1' | '4:3'
+        facingMode: 'environment',
+        flashOn: false,
+        gridOn: false,
+        timerSec: 0, // 0 | 3 | 10
+        soundOn: true,
+        zoom: 1.0,
+        fisheye: false,
+        dust: false,
+        dateStampOn: true,
+        dateText: defaultDateStr,
+        caption: '',
+        leakType: 'none',
+        leakSeed: 1,
+        // Editable effect/adjust values (initialized from preset)
+        grain: 18,
+        bloom: 28,
+        vignette: 26,
+        leakPower: 40,
+        exp: 0,
+        warmth: 0,
+        contrast: 0,
+        fade: 0,
+        // Media sources
+        stream: null,
+        sourceCanvas: null, // raw clean captured/uploaded image
+        roll: [], // saved exposure objects { id, dataUrl, filmId, frameId, dateText, caption }
+        audioReady: false,
+        isTimerRunning: false,
+        justCapturedPolaroid: false
+      };
+
+      const STORAGE_KEY = 'film_cam_retro_roll_v1';
+
+      /* ------------------------------------------------------------------
+       * 4. DOM REFERENCES
+       * ------------------------------------------------------------------ */
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        viewCamera: $('view-camera'),
+        viewEditor: $('view-editor'),
+        btnBackCam: $('btn-back-cam'),
+        brandBadge: $('brand-badge'),
+        lcdCamName: $('lcd-cam-name'),
+        lcdCounter: $('lcd-counter'),
+        btnFlash: $('btn-flash'),
+        btnSound: $('btn-sound'),
+        iconSound: $('icon-sound'),
+        video: $('camera-video'),
+        viewfinder: $('viewfinder-container'),
+        fallback: $('camera-fallback'),
+        fallbackReason: $('fallback-reason'),
+        btnRetryCam: $('btn-retry-cam'),
+        btnFallbackUpload: $('btn-fallback-upload'),
+        gridOverlay: $('grid-overlay'),
+        focusBox: $('focus-box'),
+        liveFisheye: $('live-fisheye-mask'),
+        liveLeak: $('live-leak-overlay'),
+        liveVignette: $('live-vignette-overlay'),
+        liveDateStamp: $('live-date-stamp'),
+        hudRatio: $('hud-ratio'),
+        hudFrame: $('hud-frame'),
+        hudTimer: $('hud-timer'),
+        hudIso: $('hud-iso'),
+        btnRatio: $('btn-ratio'),
+        btnGrid: $('btn-grid'),
+        btnTimer: $('btn-timer'),
+        btnCamFisheye: $('btn-cam-fisheye'),
+        btnSamplesQuick: $('btn-samples-quick'),
+        btnFlip: $('btn-flip'),
+        cameraShelf: $('camera-shelf'),
+        btnOpenRoll: $('btn-open-roll'),
+        rollThumbImg: $('roll-thumb-img'),
+        rollThumbIcon: $('roll-thumb-icon'),
+        rollBadge: $('roll-badge'),
+        btnImportPhoto: $('btn-import-photo'),
+        btnShutter: $('btn-shutter'),
+        btnQuickFrame: $('btn-quick-frame'),
+        quickFrameLabel: $('quick-frame-label'),
+        btnZoomToggle: $('btn-zoom-toggle'),
+        zoomVal: $('zoom-val'),
+        fileInput: $('file-input'),
+        flashOverlay: $('flash-overlay'),
+        countdownOverlay: $('countdown-overlay'),
+        countdownNum: $('countdown-num'),
+        toast: $('toast'),
+        // Editor
+        editorCanvas: $('editor-canvas'),
+        processingPill: $('processing-pill'),
+        editorFilmDesc: $('editor-film-desc'),
+        editorFilmsStrip: $('editor-films-strip'),
+        editorFramesStrip: $('editor-frames-strip'),
+        btnEditCaptionJump: $('btn-edit-caption-jump'),
+        fxDateToggle: $('fx-date-toggle'),
+        fxDustToggle: $('fx-dust-toggle'),
+        fxFisheyeToggle: $('fx-fisheye-toggle'),
+        fxShuffleLeak: $('fx-shuffle-leak'),
+        slGrain: $('sl-grain'), valGrain: $('val-grain'),
+        slBloom: $('sl-bloom'), valBloom: $('val-bloom'),
+        slVignette: $('sl-vignette'), valVignette: $('val-vignette'),
+        slLeak: $('sl-leak'), valLeak: $('val-leak'),
+        slExp: $('sl-exp'), valExp: $('val-exp'),
+        slWarmth: $('sl-warmth'), valWarmth: $('val-warmth'),
+        slContrast: $('sl-contrast'), valContrast: $('val-contrast'),
+        slFade: $('sl-fade'), valFade: $('val-fade'),
+        inputCaption: $('input-caption'),
+        inputDate: $('input-date'),
+        btnResetAdjust: $('btn-reset-adjust'),
+        btnEditorImport: $('btn-editor-import'),
+        btnSaveRoll: $('btn-save-roll'),
+        btnShare: $('btn-share'),
+        btnDownload: $('btn-download'),
+        // Modals
+        modalRoll: $('modal-roll'),
+        rollGrid: $('roll-grid'),
+        rollCountLabel: $('roll-count-label'),
+        btnCloseRoll: $('btn-close-roll'),
+        btnClearRoll: $('btn-clear-roll'),
+        modalSamples: $('modal-samples'),
+        btnCloseSamples: $('btn-close-samples'),
+        modalConfirm: $('modal-confirm'),
+        btnConfirmCancel: $('btn-confirm-cancel'),
+        btnConfirmYes: $('btn-confirm-yes')
+      };
+
+      /* ------------------------------------------------------------------
+       * 5. HELPER UTILITIES
+       * ------------------------------------------------------------------ */
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-2');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2100);
+      }
+
+      function getFilm() {
+        return FILM_PRESETS.find(f => f.id === state.filmId) || FILM_PRESETS[0];
+      }
+
+      function getFrame() {
+        return FRAME_PRESETS.find(f => f.id === state.frameId) || FRAME_PRESETS[0];
+      }
+
+      function clampByte(v) {
+        return v < 0 ? 0 : v > 255 ? 255 : v;
+      }
+
+      // Deterministic PRNG for light leaks & dust so tweaks don't jump randomly
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      /* ------------------------------------------------------------------
+       * 6. PROCEDURAL TONE.JS MECHANICAL SOUNDS
+       * ------------------------------------------------------------------ */
+      async function unlockAudio() {
+        if (!state.soundOn || typeof Tone === 'undefined') return;
+        try {
+          if (!state.audioReady) {
+            await Tone.start();
+            state.audioReady = true;
+          }
+        } catch (err) {
+          // Silently continue without audio if blocked
+        }
+      }
+
+      function playDialTick() {
+        if (!state.soundOn || typeof Tone === 'undefined') return;
+        try {
+          if (Tone.context.state !== 'running') return;
+          const synth = new Tone.MembraneSynth({
+            pitchDecay: 0.008, octaves: 1.5,
+            envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 }
+          }).toDestination();
+          synth.volume.value = -16;
+          synth.triggerAttackRelease('C5', '64n');
+          setTimeout(() => synth.dispose(), 180);
+        } catch (e) {}
+      }
+
+      function playBeep() {
+        if (!state.soundOn || typeof Tone === 'undefined') return;
+        try {
+          if (Tone.context.state !== 'running') return;
+          const synth = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.005, decay: 0.07, sustain: 0, release: 0.02 }
+          }).toDestination();
+          synth.volume.value = -14;
+          synth.triggerAttackRelease('A5', '16n');
+          setTimeout(() => synth.dispose(), 220);
+        } catch (e) {}
+      }
+
+      function playShutterSound(isPolaroid) {
+        if (!state.soundOn || typeof Tone === 'undefined') return;
+        try {
+          if (Tone.context.state !== 'running') return;
+          // Crisp mechanical shutter noise burst
+          const noise = new Tone.NoiseSynth({
+            noise: { type: 'white' },
+            envelope: { attack: 0.001, decay: 0.055, sustain: 0, release: 0.02 }
+          }).toDestination();
+          noise.volume.value = -8;
+          noise.triggerAttackRelease('32n');
+
+          // Mirror slap thud
+          const thud = new Tone.MembraneSynth({
+            pitchDecay: 0.02, octaves: 3,
+            envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 }
+          }).toDestination();
+          thud.volume.value = -10;
+          thud.triggerAttackRelease('G2', '32n');
+
+          // Soft polaroid paper eject whir
+          if (isPolaroid) {
+            const filter = new Tone.Filter(900, 'bandpass').toDestination();
+            const motor = new Tone.NoiseSynth({
+              noise: { type: 'pink' },
+              envelope: { attack: 0.04, decay: 0.45, sustain: 0.1, release: 0.1 }
+            }).connect(filter);
+            motor.volume.value = -18;
+            setTimeout(() => motor.triggerAttackRelease('4n'), 120);
+            setTimeout(() => { motor.dispose(); filter.dispose(); }, 950);
+          }
+
+          setTimeout(() => { noise.dispose(); thud.dispose(); }, 400);
+        } catch (e) {}
+      }
+
+      /* ------------------------------------------------------------------
+       * 7. PROCEDURAL SAMPLE ARTWORK (Zero CORS, Always Exportable!)
+       * ------------------------------------------------------------------ */
+      function buildSampleCanvas(scene, width = 900, height = 1200) {
+        const c = document.createElement('canvas');
+        c.width = width;
+        c.height = height;
+        const ctx = c.getContext('2d');
+        const rng = mulberry32(scene === 'sunset' ? 101 : scene === 'tokyo' ? 202 : 303);
+
+        if (scene === 'sunset') {
+          // California golden hour beach + palms
+          const sky = ctx.createLinearGradient(0, 0, 0, height * 0.62);
+          sky.addColorStop(0, '#1f2b5a');
+          sky.addColorStop(0.28, '#6a4475');
+          sky.addColorStop(0.55, '#d66d5b');
+          sky.addColorStop(0.82, '#f5a55b');
+          sky.addColorStop(1, '#ffe099');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, width, height * 0.62);
+
+          // Soft clouds
+          for (let i = 0; i < 14; i++) {
+            const cx = rng() * width;
+            const cy = height * (0.12 + rng() * 0.32);
+            const cw = 90 + rng() * 200;
+            const ch = 12 + rng() * 24;
+            ctx.fillStyle = `rgba(255, 224, 178, ${0.12 + rng() * 0.14})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, cw, ch, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Glowing sun disc
+          const sunX = width * 0.52;
+          const sunY = height * 0.53;
+          const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 220);
+          sunGlow.addColorStop(0, 'rgba(255,250,220,1)');
+          sunGlow.addColorStop(0.32, 'rgba(255,212,120,0.85)');
+          sunGlow.addColorStop(1, 'rgba(255,140,80,0)');
+          ctx.fillStyle = sunGlow;
+          ctx.beginPath(); ctx.arc(sunX, sunY, 220, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = '#fff5cf';
+          ctx.beginPath(); ctx.arc(sunX, sunY, 68, 0, Math.PI * 2); ctx.fill();
+
+          // Ocean
+          const sea = ctx.createLinearGradient(0, height * 0.62, 0, height);
+          sea.addColorStop(0, '#5a3a5e');
+          sea.addColorStop(0.35, '#2b3252');
+          sea.addColorStop(1, '#121526');
+          ctx.fillStyle = sea;
+          ctx.fillRect(0, height * 0.62, width, height * 0.38);
+
+          // Shimmering sun reflection lines
+          for (let y = height * 0.625; y < height * 0.96; y += 6) {
+            const spread = 45 + (y - height * 0.62) * 0.72;
+            const lw = (rng() * 0.55 + 0.35) * spread;
+            ctx.fillStyle = `rgba(255, 200, 120, ${0.42 - (y - height * 0.62) / (height * 0.95)})`;
+            ctx.fillRect(sunX - lw / 2 + (rng() - 0.5) * 28, y, lw, 3);
+          }
+
+          // Distant headland silhouette
+          ctx.fillStyle = '#1d162a';
+          ctx.beginPath();
+          ctx.moveTo(0, height * 0.62);
+          ctx.quadraticCurveTo(width * 0.16, height * 0.55, width * 0.32, height * 0.62);
+          ctx.fill();
+
+          // Foreground palm tree silhouettes
+          const drawPalm = (px, py, trunkCurve, scale) => {
+            ctx.strokeStyle = '#100c14';
+            ctx.lineWidth = 22 * scale;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(px, height + 20);
+            ctx.quadraticCurveTo(px + trunkCurve * 0.6, py + (height - py) * 0.5, px + trunkCurve, py);
+            ctx.stroke();
+
+            const hx = px + trunkCurve;
+            const hy = py;
+            for (let a = 0; a < 9; a++) {
+              const ang = (a / 9) * Math.PI * 2 + 0.25;
+              const len = (145 + rng() * 55) * scale;
+              ctx.lineWidth = 9 * scale;
+              ctx.beginPath();
+              ctx.moveTo(hx, hy);
+              ctx.quadraticCurveTo(
+                hx + Math.cos(ang) * len * 0.55,
+                hy + Math.sin(ang) * len * 0.35 - 24 * scale,
+                hx + Math.cos(ang) * len,
+                hy + Math.sin(ang) * len * 0.72 + 48 * scale
+              );
+              ctx.stroke();
+            }
+          };
+          drawPalm(width * 0.08, height * 0.28, 120, 1.08);
+          drawPalm(width * 0.96, height * 0.35, -135, 0.92);
+
+          // Tiny boardwalk birds
+          ctx.strokeStyle = '#2a1829';
+          ctx.lineWidth = 3;
+          [[0.36, 0.38], [0.41, 0.34], [0.45, 0.40]].forEach(([bx, by]) => {
+            ctx.beginPath();
+            ctx.moveTo(width * bx - 12, height * by);
+            ctx.quadraticCurveTo(width * bx - 5, height * by - 7, width * bx, height * by);
+            ctx.quadraticCurveTo(width * bx + 5, height * by - 7, width * bx + 12, height * by);
+            ctx.stroke();
+          });
+
+        } else if (scene === 'tokyo') {
+          // Rainy neon night street alley
+          const bg = ctx.createLinearGradient(0, 0, 0, height);
+          bg.addColorStop(0, '#070a18');
+          bg.addColorStop(0.55, '#121a35');
+          bg.addColorStop(1, '#080912');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, width, height);
+
+          // Buildings flanking alley
+          ctx.fillStyle = '#0d1020';
+          ctx.fillRect(0, 0, width * 0.27, height * 0.76);
+          ctx.fillRect(width * 0.71, 0, width * 0.29, height * 0.76);
+          ctx.fillStyle = '#13182e';
+          ctx.fillRect(width * 0.27, height * 0.14, width * 0.44, height * 0.62);
+
+          // Lit apartment windows
+          for (let i = 0; i < 65; i++) {
+            const wx = rng() * width;
+            const wy = height * (0.04 + rng() * 0.56);
+            if (wx > width * 0.32 && wx < width * 0.66 && wy > height * 0.35) continue;
+            ctx.fillStyle = rng() > 0.35 ? 'rgba(255,212,150,0.45)' : 'rgba(90,220,255,0.45)';
+            ctx.fillRect(wx, wy, 14 + rng() * 14, 10 + rng() * 12);
+          }
+
+          // Neon Signs
+          const neonRect = (x, y, w, h, color, text) => {
+            ctx.save();
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 32;
+            ctx.fillStyle = color;
+            drawRoundedRectPath(ctx, x, y, w, h, 8);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowBlur = 10;
+            ctx.font = 'bold 28px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, x + w / 2, y + h / 2);
+            ctx.restore();
+          };
+          neonRect(width * 0.08, height * 0.20, 128, 210, '#ff3278', 'OPEN');
+          neonRect(width * 0.74, height * 0.16, 132, 190, '#18d8ff', 'CAFE');
+          neonRect(width * 0.06, height * 0.44, 118, 86, '#ffb82e', '24H');
+          neonRect(width * 0.72, height * 0.41, 146, 94, '#ff5938', 'FILM');
+
+          // Warm hanging red lanterns
+          for (let lx = width * 0.32; lx <= width * 0.68; lx += 72) {
+            const g = ctx.createRadialGradient(lx, height * 0.36, 4, lx, height * 0.36, 48);
+            g.addColorStop(0, 'rgba(255, 220, 160, 0.95)');
+            g.addColorStop(0.5, 'rgba(255, 80, 60, 0.55)');
+            g.addColorStop(1, 'rgba(255, 60, 60, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(lx, height * 0.36, 48, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ff6b4a';
+            ctx.beginPath(); ctx.ellipse(lx, height * 0.36, 14, 19, 0, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Distant bokeh lights
+          for (let i = 0; i < 24; i++) {
+            const bx = width * (0.28 + rng() * 0.44);
+            const by = height * (0.48 + rng() * 0.2);
+            const br = 8 + rng() * 20;
+            const col = ['#ff4c82', '#38e8ff', '#ffd166', '#ffffff'][Math.floor(rng() * 4)];
+            const bg2 = ctx.createRadialGradient(bx, by, 1, bx, by, br);
+            bg2.addColorStop(0, col);
+            bg2.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = bg2;
+            ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // Wet reflective asphalt street
+          const street = ctx.createLinearGradient(0, height * 0.66, 0, height);
+          street.addColorStop(0, '#161b2f');
+          street.addColorStop(1, '#090b12');
+          ctx.fillStyle = street;
+          ctx.fillRect(0, height * 0.66, width, height * 0.34);
+
+          // Colored puddle reflections
+          const drawRef = (rx, rw, col) => {
+            for (let y = height * 0.67; y < height; y += 7) {
+              ctx.fillStyle = col;
+              ctx.globalAlpha = 0.14 + rng() * 0.22;
+              const jw = rw * (0.6 + rng() * 0.65);
+              ctx.fillRect(rx - jw / 2 + (rng() - 0.5) * 18, y, jw, 4);
+            }
+          };
+          drawRef(width * 0.18, 95, '#ff3278');
+          drawRef(width * 0.80, 105, '#18d8ff');
+          drawRef(width * 0.50, 140, '#ffae42');
+          ctx.globalAlpha = 1;
+
+          // Silhouette person with glowing umbrella rim
+          const px = width * 0.50;
+          const py = height * 0.64;
+          ctx.fillStyle = '#090a10';
+          ctx.fillRect(px - 22, py, 44, 155);
+          ctx.fillRect(px - 20, py + 150, 16, 48);
+          ctx.fillRect(px + 4, py + 150, 16, 48);
+          ctx.beginPath();
+          ctx.arc(px, py - 24, 68, Math.PI, 0);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(110, 235, 255, 0.75)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(px, py - 24, 68, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+
+          // Subtle rain streaks
+          ctx.strokeStyle = 'rgba(220,240,255,0.22)';
+          ctx.lineWidth = 1.4;
+          for (let i = 0; i < 85; i++) {
+            const rx = rng() * width;
+            const ry = rng() * height;
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 5, ry + 34); ctx.stroke();
+          }
+
+        } else {
+          // Morning sunlit cafe table (latte, croissant, blinds shadow, monstera)
+          const wall = ctx.createLinearGradient(0, 0, width, height * 0.65);
+          wall.addColorStop(0, '#f4e6d2');
+          wall.addColorStop(1, '#d9bfa0');
+          ctx.fillStyle = wall;
+          ctx.fillRect(0, 0, width, height * 0.58);
+
+          // Sunlight diagonal blind stripes on wall
+          ctx.fillStyle = 'rgba(140, 96, 62, 0.24)';
+          for (let i = -2; i < 9; i++) {
+            ctx.beginPath();
+            ctx.moveTo(0, i * 85 + 20);
+            ctx.lineTo(width, i * 85 - 120);
+            ctx.lineTo(width, i * 85 - 78);
+            ctx.lineTo(0, i * 85 + 62);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Warm framed minimalist art on wall
+          ctx.fillStyle = '#5f432c';
+          ctx.fillRect(width * 0.14, height * 0.11, 220, 270);
+          ctx.fillStyle = '#f8f2e7';
+          ctx.fillRect(width * 0.14 + 14, height * 0.11 + 14, 192, 242);
+          ctx.fillStyle = '#cb8459';
+          ctx.beginPath(); ctx.arc(width * 0.14 + 110, height * 0.11 + 125, 58, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#38574b';
+          ctx.fillRect(width * 0.14 + 54, height * 0.11 + 145, 112, 85);
+
+          // Wooden table surface
+          const table = ctx.createLinearGradient(0, height * 0.54, 0, height);
+          table.addColorStop(0, '#8d5b3a');
+          table.addColorStop(0.5, '#6d4126');
+          table.addColorStop(1, '#4a2916');
+          ctx.fillStyle = table;
+          ctx.fillRect(0, height * 0.54, width, height * 0.46);
+
+          // Subtle wood grain
+          for (let y = height * 0.55; y < height; y += 14) {
+            ctx.strokeStyle = `rgba(30, 14, 6, ${0.14 + rng() * 0.1})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.quadraticCurveTo(width * 0.5, y + (rng() - 0.5) * 20, width, y); ctx.stroke();
+          }
+
+          // Ceramic saucer + croissant
+          ctx.fillStyle = 'rgba(0,0,0,0.32)';
+          ctx.beginPath(); ctx.ellipse(width * 0.65 + 16, height * 0.77 + 16, 155, 62, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f2eadc';
+          ctx.beginPath(); ctx.ellipse(width * 0.65, height * 0.76, 150, 56, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#d3c2ab';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.ellipse(width * 0.65, height * 0.756, 120, 42, 0, 0, Math.PI * 2); ctx.stroke();
+
+          // Croissant segments
+          ctx.fillStyle = '#c57830';
+          ctx.beginPath(); ctx.ellipse(width * 0.65, height * 0.74, 88, 36, -0.18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e09b4e';
+          ctx.beginPath(); ctx.ellipse(width * 0.65, height * 0.73, 56, 30, -0.18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#9a541a';
+          ctx.beginPath(); ctx.ellipse(width * 0.60, height * 0.745, 22, 16, 0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(width * 0.70, height * 0.725, 22, 16, -0.45, 0, Math.PI * 2); ctx.fill();
+
+          // Tall iced latte glass
+          const gx = width * 0.30;
+          const gy = height * 0.51;
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath(); ctx.ellipse(gx + 16, gy + 286, 84, 24, 0, 0, Math.PI * 2); ctx.fill();
+
+          const latte = ctx.createLinearGradient(gx, gy, gx, gy + 280);
+          latte.addColorStop(0, '#5a2e16');
+          latte.addColorStop(0.35, '#a86c3e');
+          latte.addColorStop(0.62, '#e6cfb3');
+          latte.addColorStop(1, '#f7ece0');
+          ctx.fillStyle = latte;
+          drawRoundedRectPath(ctx, gx - 74, gy, 148, 280, 18);
+          ctx.fill();
+
+          // Ice cubes + glass rim reflection
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.fillRect(gx - 42, gy + 36, 38, 38);
+          ctx.fillRect(gx + 8, gy + 56, 36, 36);
+          ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(gx - 56, gy + 20); ctx.lineTo(gx - 56, gy + 258); ctx.stroke();
+
+          // Metal straw
+          ctx.strokeStyle = '#d4d4d8';
+          ctx.lineWidth = 9;
+          ctx.beginPath(); ctx.moveTo(gx + 12, gy + 140); ctx.lineTo(gx + 58, gy - 82); ctx.stroke();
+
+          // Botanical leaves top-right foreground
+          ctx.fillStyle = '#2f523a';
+          const leaf = (lx, ly, rot, s) => {
+            ctx.save();
+            ctx.translate(lx, ly);
+            ctx.rotate(rot);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 130 * s, 54 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          };
+          leaf(width * 0.90, height * 0.16, -0.55, 1.0);
+          leaf(width * 0.80, height * 0.05, -0.95, 0.85);
+          leaf(width * 0.96, height * 0.30, -0.15, 0.78);
+        }
+
+        return c;
+      }
+
+      function populateSampleThumbnails() {
+        document.querySelectorAll('.sample-thumb').forEach((canvasEl) => {
+          const scene = canvasEl.dataset.scene;
+          const art = buildSampleCanvas(scene, 240, 320);
+          canvasEl.width = 240;
+          canvasEl.height = 320;
+          canvasEl.getContext('2d').drawImage(art, 0, 0);
+        });
+      }
+
+      /* ------------------------------------------------------------------
+       * 8. LIVE CAMERA ACCESS & FALLBACK
+       * ------------------------------------------------------------------ */
+      async function startCamera() {
+        stopCamera();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showCameraFallback('Live camera isn’t supported in this browser preview. Add a photo or try a sample shot!');
+          return;
+        }
+        try {
+          const constraints = {
+            audio: false,
+            video: {
+              facingMode: { ideal: state.facingMode },
+              width: { ideal: 1440 },
+              height: { ideal: 1920 }
+            }
+          };
+          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          state.stream = stream;
+          els.video.srcObject = stream;
+          els.video.classList.remove('hidden');
+          els.fallback.classList.add('hidden');
+          await els.video.play().catch(() => {});
+          applyLivePreviewStyles();
+        } catch (err) {
+          showCameraFallback('Camera access was blocked or unavailable. Tap Add Photo or try our sample shots!');
+        }
+      }
+
+      function stopCamera() {
+        if (state.stream) {
+          state.stream.getTracks().forEach(t => t.stop());
+          state.stream = null;
+        }
+      }
+
+      function showCameraFallback(reason) {
+        els.video.classList.add('hidden');
+        els.fallback.classList.remove('hidden');
+        if (reason) els.fallbackReason.textContent = reason;
+      }
+
+      function applyLivePreviewStyles() {
+        const film = getFilm();
+        const mirror = state.facingMode === 'user' ? 'scaleX(-1) ' : '';
+        els.video.style.filter = film.css;
+        els.video.style.transform = `${mirror}scale(${state.zoom})`;
+
+        els.lcdCamName.textContent = film.name;
+        els.hudIso.textContent = film.iso;
+        els.hudRatio.textContent = state.ratio;
+        els.hudFrame.textContent = getFrame().name.toUpperCase();
+        els.quickFrameLabel.textContent = state.frameId === 'none' ? 'Frame' : getFrame().name.slice(0, 7);
+
+        // Live viewfinder light leak preview
+        if (state.leakType !== 'none') {
+          els.liveLeak.style.opacity = String((state.leakPower / 100) * 0.52);
+          if (state.leakType === 'amber') {
+            els.liveLeak.style.background = 'radial-gradient(circle at 8% 35%, rgba(255,140,30,0.85), rgba(255,70,20,0.2) 45%, transparent 72%)';
+          } else if (state.leakType === 'magenta') {
+            els.liveLeak.style.background = 'radial-gradient(circle at 92% 28%, rgba(255,40,120,0.8), rgba(255,110,60,0.2) 45%, transparent 72%)';
+          } else if (state.leakType === 'rainbow') {
+            els.liveLeak.style.background = 'linear-gradient(125deg, rgba(255,70,120,0.55) 0%, rgba(255,190,40,0.35) 26%, rgba(40,220,255,0.4) 55%, transparent 80%)';
+          } else {
+            els.liveLeak.style.background = 'linear-gradient(90deg, rgba(255,110,0,0.85) 0%, rgba(255,40,0,0.25) 18%, transparent 40%)';
+          }
+        } else {
+          els.liveLeak.style.opacity = '0';
+        }
+
+        // Aspect ratio sizing on viewfinder
+        if (state.ratio === '1:1') {
+          els.viewfinder.style.aspectRatio = '1 / 1';
+        } else if (state.ratio === '4:3') {
+          els.viewfinder.style.aspectRatio = '4 / 3';
+        } else {
+          els.viewfinder.style.aspectRatio = '3 / 4';
+        }
+
+        els.liveFisheye.classList.toggle('hidden', !state.fisheye);
+        els.liveDateStamp.classList.toggle('hidden', !state.dateStampOn);
+        els.liveDateStamp.textContent = state.dateText || defaultDateStr;
+        els.liveVignette.style.opacity = String(0.35 + (state.vignette / 100) * 0.65);
+        els.gridOverlay.classList.toggle('hidden', !state.gridOn);
+      }
+
+      /* ------------------------------------------------------------------
+       * 9. HIGH-RESOLUTION FILM RENDERING PIPELINE
+       * ------------------------------------------------------------------ */
+      function cropToRatioCanvas(sourceCanvasOrVideo, targetRatio) {
+        const sw = sourceCanvasOrVideo.videoWidth || sourceCanvasOrVideo.width;
+        const sh = sourceCanvasOrVideo.videoHeight || sourceCanvasOrVideo.height;
+        if (!sw || !sh) return null;
+
+        let desiredAspect = 3 / 4;
+        if (targetRatio === '1:1') desiredAspect = 1;
+        else if (targetRatio === '4:3') desiredAspect = 4 / 3;
+
+        const srcAspect = sw / sh;
+        let sx = 0, sy = 0, cw = sw, ch = sh;
+        if (srcAspect > desiredAspect) {
+          cw = sh * desiredAspect;
+          sx = (sw - cw) / 2;
+        } else {
+          ch = sw / desiredAspect;
+          sy = (sh - ch) / 2;
+        }
+
+        // Zoom support for live capture
+        if (sourceCanvasOrVideo === els.video && state.zoom > 1) {
+          const zW = cw / state.zoom;
+          const zH = ch / state.zoom;
+          sx += (cw - zW) / 2;
+          sy += (ch - zH) / 2;
+          cw = zW;
+          ch = zH;
+        }
+
+        // Output max resolution (fast on mobile, crisp PNG)
+        const maxSide = 1080;
+        let ow = cw, oh = ch;
+        if (ow > oh) {
+          if (ow > maxSide) { oh = Math.round(oh * (maxSide / ow)); ow = maxSide; }
+        } else {
+          if (oh > maxSide) { ow = Math.round(ow * (maxSide / oh)); oh = maxSide; }
+        }
+
+        const out = document.createElement('canvas');
+        out.width = Math.max(100, Math.round(ow));
+        out.height = Math.max(100, Math.round(oh));
+        const octx = out.getContext('2d');
+
+        if (sourceCanvasOrVideo === els.video && state.facingMode === 'user') {
+          octx.translate(out.width, 0);
+          octx.scale(-1, 1);
+        }
+        octx.drawImage(sourceCanvasOrVideo, sx, sy, cw, ch, 0, 0, out.width, out.height);
+        return out;
+      }
+
+      // Apply authentic film color grading, grain, halation, fisheye, leak, dust, vignette, date stamp
+      function renderFilteredPhoto(src) {
+        const w = src.width;
+        const h = src.height;
+        const film = getFilm();
+        const fp = film.params;
+
+        const out = document.createElement('canvas');
+        out.width = w;
+        out.height = h;
+        const ctx = out.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(src, 0, 0);
+
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+
+        // Combine base film profile with user slider offsets
+        const expMul = Math.pow(2, (fp.exp + state.exp) / 48);
+        const contrastAmt = (fp.contrast + state.contrast) / 100;
+        const cFactor = (1 + contrastAmt) * (1 + contrastAmt * 0.45);
+        const warmth = (fp.warmth + state.warmth) * 0.9;
+        const tint = fp.tint;
+        const fade = Math.max(0, Math.min(75, fp.fade + state.fade));
+        const sat = fp.sat;
+        const bw = fp.bw;
+        const [sr, sg, sb] = fp.shRGB;
+        const [hr, hg, hb] = fp.hiRGB;
+        const grainAmt = state.grain * 0.46;
+        const rng = mulberry32(state.leakSeed * 7919 + 42);
+
+        for (let i = 0; i < data.length; i += 4) {
+          let r = data[i];
+          let g = data[i + 1];
+          let b = data[i + 2];
+
+          // Exposure
+          r *= expMul; g *= expMul; b *= expMul;
+
+          // Warmth & Tint
+          r += warmth + tint * 0.5;
+          g -= tint * 0.6;
+          b -= warmth;
+
+          // Saturation / Monochrome
+          if (bw) {
+            const lum = r * 0.34 + g * 0.52 + b * 0.14;
+            r = g = b = lum;
+          } else {
+            const lum = r * 0.299 + g * 0.587 + b * 0.114;
+            r = lum + (r - lum) * sat;
+            g = lum + (g - lum) * sat;
+            b = lum + (b - lum) * sat;
+          }
+
+          // Contrast around midpoint 128
+          r = (r - 128) * cFactor + 128;
+          g = (g - 128) * cFactor + 128;
+          b = (b - 128) * cFactor + 128;
+
+          // 3-Way Film Split Toning (shadows vs highlights)
+          if (!bw) {
+            const lumN = Math.max(0, Math.min(1, (r * 0.299 + g * 0.587 + b * 0.114) / 255));
+            const sW = (1 - lumN) * (1 - lumN);
+            const hW = lumN * lumN;
+            r += sr * sW + hr * hW;
+            g += sg * sW + hg * hW;
+            b += sb * sW + hb * hW;
+          }
+
+          // Matte lifted film fade
+          if (fade > 0) {
+            const lift = fade * 0.58;
+            r = r * (1 - lift / 255) + lift;
+            g = g * (1 - lift / 255) + lift;
+            b = b * (1 - lift / 255) + lift;
+          }
+
+          // Analog luminance-weighted film grain
+          if (grainAmt > 0) {
+            const gNoise = (rng() - 0.5) * grainAmt * 2.1;
+            r += gNoise;
+            g += gNoise;
+            b += gNoise;
+          }
+
+          data[i] = clampByte(r);
+          data[i + 1] = clampByte(g);
+          data[i + 2] = clampByte(b);
+        }
+
+        // Optional Fisheye Barrel Warp
+        if (state.fisheye) {
+          const warped = ctx.createImageData(w, h);
+          const wd = warped.data;
+          const cx = w / 2;
+          const cy = h / 2;
+          const maxR = Math.min(w, h) * 0.52;
+          for (let y = 0; y < h; y++) {
+            const dy = (y - cy) / maxR;
+            for (let x = 0; x < w; x++) {
+              const dx = (x - cx) / maxR;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              const outIdx = (y * w + x) * 4;
+              if (dist >= 1.08) {
+                wd[outIdx] = 10; wd[outIdx + 1] = 10; wd[outIdx + 2] = 12; wd[outIdx + 3] = 255;
+                continue;
+              }
+              const rSrc = Math.pow(dist / 1.08, 1.55) * 1.08;
+              const theta = dist > 0.0001 ? rSrc / dist : 1;
+              const sx = Math.min(w - 1, Math.max(0, Math.round(cx + dx * theta * maxR)));
+              const sy = Math.min(h - 1, Math.max(0, Math.round(cy + dy * theta * maxR)));
+              const inIdx = (sy * w + sx) * 4;
+              const edgeShade = dist > 0.94 ? Math.max(0, 1 - (dist - 0.94) / 0.14) : 1;
+              wd[outIdx] = data[inIdx] * edgeShade;
+              wd[outIdx + 1] = data[inIdx + 1] * edgeShade;
+              wd[outIdx + 2] = data[inIdx + 2] * edgeShade;
+              wd[outIdx + 3] = 255;
+            }
+          }
+          ctx.putImageData(warped, 0, 0);
+        } else {
+          ctx.putImageData(imgData, 0, 0);
+        }
+
+        // Optical Bloom / Halation Glow
+        if (state.bloom > 0) {
+          const bScale = 0.2;
+          const bwC = document.createElement('canvas');
+          bwC.width = Math.max(16, Math.round(w * bScale));
+          bwC.height = Math.max(16, Math.round(h * bScale));
+          const bctx = bwC.getContext('2d');
+          bctx.drawImage(out, 0, 0, bwC.width, bwC.height);
+
+          // Red-orange halation fringe for Halo 800
+          if (fp.haloRed) {
+            const bi = bctx.getImageData(0, 0, bwC.width, bwC.height);
+            for (let i = 0; i < bi.data.length; i += 4) {
+              const lum = bi.data[i] * 0.3 + bi.data[i + 1] * 0.59 + bi.data[i + 2] * 0.11;
+              if (lum > 165) {
+                bi.data[i] = Math.min(255, lum * 1.35);
+                bi.data[i + 1] = lum * 0.28;
+                bi.data[i + 2] = lum * 0.18;
+              } else {
+                bi.data[i] = bi.data[i + 1] = bi.data[i + 2] = 0;
+              }
+            }
+            bctx.putImageData(bi, 0, 0);
+          }
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = (state.bloom / 100) * (fp.haloRed ? 0.62 : 0.42);
+          ctx.drawImage(bwC, 0, 0, w, h);
+          ctx.restore();
+        }
+
+        // Authentic Film Light Leaks
+        if (state.leakType !== 'none' && state.leakPower > 0) {
+          const lrng = mulberry32(state.leakSeed * 317 + 19);
+          const power = state.leakPower / 100;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+
+          if (state.leakType === 'amber') {
+            const lx = lrng() > 0.5 ? w * (0.04 + lrng() * 0.12) : w * (0.86 + lrng() * 0.1);
+            const ly = h * (0.2 + lrng() * 0.6);
+            const grad = ctx.createRadialGradient(lx, ly, w * 0.02, lx, ly, w * 0.72);
+            grad.addColorStop(0, `rgba(255, 195, 85, ${0.85 * power})`);
+            grad.addColorStop(0.32, `rgba(255, 95, 25, ${0.58 * power})`);
+            grad.addColorStop(0.7, `rgba(220, 40, 15, ${0.18 * power})`);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+          } else if (state.leakType === 'magenta') {
+            const lx = w * (lrng() * 0.25 + 0.75);
+            const ly = h * (0.1 + lrng() * 0.55);
+            const grad = ctx.createRadialGradient(lx, ly, w * 0.04, lx, ly, w * 0.68);
+            grad.addColorStop(0, `rgba(255, 85, 150, ${0.82 * power})`);
+            grad.addColorStop(0.4, `rgba(255, 65, 60, ${0.42 * power})`);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+          } else if (state.leakType === 'rainbow') {
+            const g = ctx.createLinearGradient(0, lrng() * h * 0.4, w, h * (0.5 + lrng() * 0.5));
+            g.addColorStop(0, `rgba(255, 60, 120, ${0.52 * power})`);
+            g.addColorStop(0.28, `rgba(255, 190, 50, ${0.38 * power})`);
+            g.addColorStop(0.56, `rgba(45, 225, 255, ${0.42 * power})`);
+            g.addColorStop(0.82, `rgba(120, 80, 255, ${0.15 * power})`);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+          } else if (state.leakType === 'burn') {
+            const sideLeft = lrng() > 0.5;
+            const g = ctx.createLinearGradient(sideLeft ? 0 : w, 0, sideLeft ? w * 0.42 : w * 0.58, 0);
+            g.addColorStop(0, `rgba(255, 130, 30, ${0.9 * power})`);
+            g.addColorStop(0.25, `rgba(255, 50, 10, ${0.55 * power})`);
+            g.addColorStop(0.75, `rgba(180, 20, 0, ${0.14 * power})`);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+          }
+          ctx.restore();
+        }
+
+        // Dust & Fine Analog Scratches
+        if (state.dust) {
+          const drng = mulberry32(state.leakSeed * 991 + 7);
+          ctx.save();
+          // Fine white/beige specks
+          for (let i = 0; i < 38; i++) {
+            const dx = drng() * w;
+            const dy = drng() * h;
+            const dr = 0.8 + drng() * 2.1;
+            ctx.fillStyle = drng() > 0.35 ? `rgba(255,248,235,${0.3 + drng() * 0.45})` : `rgba(25,20,18,${0.35 + drng() * 0.25})`;
+            ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
+          }
+          // Vertical hairline film scratches
+          for (let s = 0; s < 3; s++) {
+            const sx = drng() * w;
+            ctx.strokeStyle = `rgba(255, 248, 228, ${0.18 + drng() * 0.2})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(sx, drng() * h * 0.2);
+            ctx.lineTo(sx + (drng() - 0.5) * 6, h * (0.55 + drng() * 0.45));
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Optical Vignette
+        if (state.vignette > 0) {
+          const vp = state.vignette / 100;
+          const vGrad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.72);
+          vGrad.addColorStop(0, 'rgba(0,0,0,0)');
+          vGrad.addColorStop(0.68, `rgba(0,0,0,${0.18 * vp})`);
+          vGrad.addColorStop(1, `rgba(0,0,0,${0.78 * vp})`);
+          ctx.fillStyle = vGrad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Glowing Quartz Orange Date Stamp
+        if (state.dateStampOn && state.dateText.trim()) {
+          const fs = Math.round(Math.min(w, h) * 0.068);
+          ctx.save();
+          ctx.font = `${fs}px "VT323", monospace`;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          const dx = w - Math.round(w * 0.05);
+          const dy = h - Math.round(h * 0.045);
+
+          ctx.shadowColor = 'rgba(255, 68, 0, 0.95)';
+          ctx.shadowBlur = Math.round(fs * 0.36);
+          ctx.fillStyle = '#ff6a1a';
+          ctx.fillText(state.dateText, dx, dy);
+
+          ctx.shadowBlur = 4;
+          ctx.fillStyle = '#ffc175';
+          ctx.fillText(state.dateText, dx, dy);
+          ctx.restore();
+        }
+
+        return out;
+      }
+
+      /* ------------------------------------------------------------------
+       * 10. POLAROID PRINT PAPERS & CAMERA-AROUND-PIC COMPOSITOR
+       * ------------------------------------------------------------------ */
+      function addPaperTexture(ctx, w, h, alpha = 0.035) {
+        const rng = mulberry32(445);
+        for (let i = 0; i < Math.min(18000, w * h / 95); i++) {
+          const px = rng() * w;
+          const py = rng() * h;
+          ctx.fillStyle = rng() > 0.5 ? `rgba(0,0,0,${alpha})` : `rgba(255,255,255,${alpha})`;
+          ctx.fillRect(px, py, 2, 2);
+        }
+      }
+
+      function drawPolaroidCaption(ctx, x, y, maxW, color, fallbackSub) {
+        const text = state.caption.trim();
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (text) {
+          ctx.font = `700 ${Math.round(maxW * 0.072)}px "Caveat", cursive`;
+          ctx.fillStyle = color;
+          ctx.fillText(text, x, y, maxW * 0.94);
+        } else if (fallbackSub) {
+          ctx.font = `500 ${Math.round(maxW * 0.028)}px "Space Mono", monospace`;
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.38;
+          ctx.fillText(fallbackSub, x, y);
+        }
+        ctx.restore();
+      }
+
+      function composeFrameAndCamera(photo) {
+        const pw = photo.width;
+        const ph = photo.height;
+        const frameId = state.frameId;
+
+        if (frameId === 'none') {
+          return photo;
+        }
+
+        const out = document.createElement('canvas');
+        const ctx = out.getContext('2d');
+
+        // ---- POLAROID WHITE / AGED CREAM / BLACK / INSTAX ----
+        if (frameId === 'polaroid' || frameId === 'polaroid_cream' || frameId === 'polaroid_black' || frameId === 'instax') {
+          const isInstax = frameId === 'instax';
+          const padSide = Math.round(pw * (isInstax ? 0.068 : 0.078));
+          const padTop = Math.round(pw * (isInstax ? 0.072 : 0.082));
+          const padBot = Math.round(pw * (isInstax ? 0.23 : 0.285));
+          const outerMat = Math.round(pw * 0.045);
+
+          const cardW = pw + padSide * 2;
+          const cardH = ph + padTop + padBot;
+          out.width = cardW + outerMat * 2;
+          out.height = cardH + outerMat * 2;
+
+          // Subtle studio surface background so print pops cleanly on share/save
+          ctx.fillStyle = frameId === 'polaroid_black' ? '#0e0e10' : '#1c1b1a';
+          ctx.fillRect(0, 0, out.width, out.height);
+
+          // Realistic lifted print shadow
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.68)';
+          ctx.shadowBlur = Math.round(outerMat * 1.15);
+          ctx.shadowOffsetY = Math.round(outerMat * 0.42);
+          drawRoundedRectPath(ctx, outerMat, outerMat, cardW, cardH, Math.round(pw * 0.012));
+          if (frameId === 'polaroid') {
+            const pg = ctx.createLinearGradient(0, outerMat, 0, outerMat + cardH);
+            pg.addColorStop(0, '#fbfaf6');
+            pg.addColorStop(1, '#f0ece2');
+            ctx.fillStyle = pg;
+          } else if (frameId === 'polaroid_cream') {
+            const pg = ctx.createLinearGradient(0, outerMat, out.width, outerMat + cardH);
+            pg.addColorStop(0, '#f0e4cd');
+            pg.addColorStop(1, '#dfd0b2');
+            ctx.fillStyle = pg;
+          } else if (frameId === 'polaroid_black') {
+            ctx.fillStyle = '#1b1b1e';
+          } else {
+            ctx.fillStyle = '#fdfdfd';
+          }
+          ctx.fill();
+          ctx.restore();
+
+          // Subtle paper grain inside card
+          ctx.save();
+          drawRoundedRectPath(ctx, outerMat, outerMat, cardW, cardH, Math.round(pw * 0.012));
+          ctx.clip();
+          addPaperTexture(ctx, out.width, out.height, frameId === 'polaroid_black' ? 0.03 : 0.025);
+
+          // Aged paper brownish corner vignette + faint foxing spots
+          if (frameId === 'polaroid_cream') {
+            const ag = ctx.createRadialGradient(out.width / 2, out.height / 2, cardW * 0.32, out.width / 2, out.height / 2, cardH * 0.72);
+            ag.addColorStop(0, 'rgba(130, 95, 50, 0)');
+            ag.addColorStop(1, 'rgba(120, 82, 38, 0.24)');
+            ctx.fillStyle = ag;
+            ctx.fillRect(outerMat, outerMat, cardW, cardH);
+          }
+          ctx.restore();
+
+          // Recessed inner photo aperture
+          const ix = outerMat + padSide;
+          const iy = outerMat + padTop;
+          ctx.fillStyle = '#09090b';
+          ctx.fillRect(ix - 2, iy - 2, pw + 4, ph + 4);
+          ctx.drawImage(photo, ix, iy);
+
+          // Subtle glossy photo recess shadow on inner edges
+          const sh = ctx.createLinearGradient(ix, iy, ix, iy + ph * 0.08);
+          sh.addColorStop(0, 'rgba(0,0,0,0.28)');
+          sh.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sh;
+          ctx.fillRect(ix, iy, pw, ph * 0.08);
+
+          // Diagonal emulsion light gloss sheen
+          const sheen = ctx.createLinearGradient(ix, iy, ix + pw * 0.85, iy + ph * 0.85);
+          sheen.addColorStop(0, 'rgba(255,255,255,0.12)');
+          sheen.addColorStop(0.28, 'rgba(255,255,255,0.03)');
+          sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
+          ctx.fillStyle = sheen;
+          ctx.fillRect(ix, iy, pw, ph);
+
+          // Handwritten caption / sub label
+          const capColor = frameId === 'polaroid_black' ? '#e4e4e7' : (frameId === 'polaroid_cream' ? '#4a3520' : '#2c2b29');
+          const subText = isInstax ? `INSTAX MINI • ${getFilm().name.toUpperCase()}` : `${getFilm().name.toUpperCase()}  •  ${state.dateText}`;
+          drawPolaroidCaption(ctx, outerMat + cardW / 2, iy + ph + padBot * 0.5, cardW, capColor, subText);
+          return out;
+        }
+
+        // ---- WASHI TAPE SCRAPBOOK POLAROID ----
+        if (frameId === 'washi') {
+          const padSide = Math.round(pw * 0.072);
+          const padTop = Math.round(pw * 0.072);
+          const padBot = Math.round(pw * 0.25);
+          const cardW = pw + padSide * 2;
+          const cardH = ph + padTop + padBot;
+          const outer = Math.round(pw * 0.14);
+
+          out.width = cardW + outer * 2;
+          out.height = cardH + outer * 2;
+
+          // Textured kraft/cream scrapbook mat
+          const matGrad = ctx.createLinearGradient(0, 0, out.width, out.height);
+          matGrad.addColorStop(0, '#3a322d');
+          matGrad.addColorStop(1, '#26211d');
+          ctx.fillStyle = matGrad;
+          ctx.fillRect(0, 0, out.width, out.height);
+          addPaperTexture(ctx, out.width, out.height, 0.04);
+
+          ctx.save();
+          ctx.translate(out.width / 2, out.height / 2);
+          ctx.rotate(-0.032);
+          const cx = -cardW / 2;
+          const cy = -cardH / 2;
+
+          // Polaroid card drop shadow
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.62)';
+          ctx.shadowBlur = Math.round(outer * 0.55);
+          ctx.shadowOffsetY = Math.round(outer * 0.22);
+          ctx.fillStyle = '#faf7f0';
+          ctx.fillRect(cx, cy, cardW, cardH);
+          ctx.restore();
+
+          ctx.drawImage(photo, cx + padSide, cy + padTop);
+          drawPolaroidCaption(ctx, 0, cy + padTop + ph + padBot * 0.52, cardW, '#332a24', `${getFilm().name.toUpperCase()}  •  MEMORIES`);
+
+          // Translucent diagonal washi tape strips holding top corners
+          const drawTape = (tx, ty, ang, color) => {
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.rotate(ang);
+            const tw = Math.round(pw * 0.28);
+            const th = Math.round(pw * 0.075);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(-tw / 2, -th / 2);
+            ctx.lineTo(tw / 2, -th / 2);
+            ctx.lineTo(tw / 2 - 8, 0);
+            ctx.lineTo(tw / 2, th / 2);
+            ctx.lineTo(-tw / 2, th / 2);
+            ctx.lineTo(-tw / 2 + 8, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+            ctx.lineWidth = 3;
+            for (let x = -tw / 2 + 12; x < tw / 2 - 8; x += 18) {
+              ctx.beginPath(); ctx.moveTo(x, -th / 2); ctx.lineTo(x + 8, th / 2); ctx.stroke();
+            }
+            ctx.restore();
+          };
+          drawTape(cx + padSide * 0.8, cy + padTop * 0.15, -0.62, 'rgba(242, 180, 140, 0.78)');
+          drawTape(cx + cardW - padSide * 0.8, cy + padTop * 0.18, 0.58, 'rgba(224, 198, 152, 0.76)');
+          ctx.restore();
+          return out;
+        }
+
+        // ---- 35MM FILM STRIP WITH SPROCKET HOLES ----
+        if (frameId === 'film35') {
+          const sidePad = Math.round(pw * 0.11);
+          const vPad = Math.round(pw * 0.055);
+          out.width = pw + sidePad * 2;
+          out.height = ph + vPad * 2;
+
+          ctx.fillStyle = '#0d0c0d';
+          ctx.fillRect(0, 0, out.width, out.height);
+
+          // Inner amber exposure rebate line
+          ctx.strokeStyle = 'rgba(255, 130, 35, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sidePad - 4, vPad - 4, pw + 8, ph + 8);
+          ctx.drawImage(photo, sidePad, vPad);
+
+          // Sprocket holes along both left and right edges
+          const holeW = Math.round(sidePad * 0.42);
+          const holeH = Math.round(holeW * 1.38);
+          const gap = Math.round(holeH * 1.68);
+          const lx = Math.round(sidePad * 0.22);
+          const rx = out.width - sidePad + Math.round(sidePad * 0.36);
+
+          ctx.fillStyle = '#242428';
+          for (let y = Math.round(gap * 0.32); y < out.height - holeH; y += gap) {
+            drawRoundedRectPath(ctx, lx, y, holeW, holeH, Math.round(holeW * 0.22));
+            ctx.fill();
+            drawRoundedRectPath(ctx, rx, y, holeW, holeH, Math.round(holeW * 0.22));
+            ctx.fill();
+            // Bright edge glint inside hole
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          // Vertical orange film rebate codes
+          const fontSz = Math.max(12, Math.round(sidePad * 0.22));
+          ctx.save();
+          ctx.fillStyle = '#ff9836';
+          ctx.font = `bold ${fontSz}px "Space Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.translate(Math.round(sidePad * 0.80), out.height / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(`FILM 400  ▸  ${getFilm().name.toUpperCase()}  ▸  24A`, 0, 0);
+          ctx.restore();
+
+          ctx.save();
+          ctx.fillStyle = '#ff9836';
+          ctx.font = `bold ${fontSz}px "Space Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.translate(out.width - Math.round(sidePad * 0.80), out.height / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.fillText(`SAFETY FILM  ▸  ${state.dateText}  ▸  24`, 0, 0);
+          ctx.restore();
+          return out;
+        }
+
+        // ---- CAMERA AROUND PIC 1: SILVER Y2K DIGICAM BODY ----
+        if (frameId === 'cam_silver' || frameId === 'cam_pink') {
+          const isPink = frameId === 'cam_pink';
+          const padL = Math.round(pw * 0.08);
+          const padR = Math.round(pw * 0.24);
+          const padT = Math.round(pw * 0.105);
+          const padB = Math.round(pw * 0.105);
+          const outer = Math.round(pw * 0.055);
+          const bodyW = pw + padL + padR;
+          const bodyH = ph + padT + padB;
+
+          out.width = bodyW + outer * 2;
+          out.height = bodyH + outer * 2;
+
+          // Clean studio background
+          ctx.fillStyle = isPink ? '#20151b' : '#131418';
+          ctx.fillRect(0, 0, out.width, out.height);
+
+          // Top shutter bump
+          ctx.fillStyle = isPink ? '#f9a8d4' : '#cbd5e1';
+          drawRoundedRectPath(ctx, outer + bodyW * 0.72, outer - Math.round(pw * 0.022), Math.round(pw * 0.16), Math.round(pw * 0.045), 10);
+          ctx.fill();
+
+          // Metallic brushed camera body
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.72)';
+          ctx.shadowBlur = Math.round(outer * 0.9);
+          ctx.shadowOffsetY = Math.round(outer * 0.35);
+          const bg = ctx.createLinearGradient(outer, outer, outer, outer + bodyH);
+          if (isPink) {
+            bg.addColorStop(0, '#fce7f3');
+            bg.addColorStop(0.5, '#f4a8cc');
+            bg.addColorStop(1, '#d96f9f');
+          } else {
+            bg.addColorStop(0, '#f1f2f6');
+            bg.addColorStop(0.45, '#cfd2da');
+            bg.addColorStop(1, '#9ba0ad');
+          }
+          drawRoundedRectPath(ctx, outer, outer, bodyW, bodyH, Math.round(pw * 0.075));
+          ctx.fillStyle = bg;
+          ctx.fill();
+          ctx.restore();
+
+          // Brushed aluminum horizontal lines
+          ctx.save();
+          drawRoundedRectPath(ctx, outer, outer, bodyW, bodyH, Math.round(pw * 0.075));
+          ctx.clip();
+          for (let y = outer; y < outer + bodyH; y += 3) {
+            ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)';
+            ctx.fillRect(outer, y, bodyW, 1.5);
+          }
+          ctx.restore();
+
+          // Inner dark trim ring around body
+          ctx.strokeStyle = isPink ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.65)';
+          ctx.lineWidth = 3;
+          drawRoundedRectPath(ctx, outer + 2, outer + 2, bodyW - 4, bodyH - 4, Math.round(pw * 0.073));
+          ctx.stroke();
+
+          // Recessed black LCD screen bezel containing the photo
+          const bezelPad = Math.round(pw * 0.025);
+          const sx = outer + padL;
+          const sy = outer + padT;
+          ctx.fillStyle = '#0e0e11';
+          drawRoundedRectPath(ctx, sx - bezelPad, sy - bezelPad, pw + bezelPad * 2, ph + bezelPad * 2, Math.round(pw * 0.028));
+          ctx.fill();
+
+          // Draw photo inside LCD
+          ctx.save();
+          drawRoundedRectPath(ctx, sx, sy, pw, ph, Math.round(pw * 0.012));
+          ctx.clip();
+          ctx.drawImage(photo, sx, sy);
+
+          // Authentic Digicam LCD OSD Graphics
+          const osdSz = Math.round(pw * 0.036);
+          ctx.font = `bold ${osdSz}px "Space Mono", monospace`;
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.shadowColor = 'rgba(0,0,0,0.85)';
+          ctx.shadowBlur = 6;
+          ctx.fillText(isPink ? '♥ 12M FINE' : '12M  FINE', sx + osdSz, sy + osdSz * 1.45);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#4ade80';
+          ctx.fillText('AF ■', sx + pw - osdSz, sy + osdSz * 1.45);
+
+          // Battery bar icon bottom-left
+          const bx = sx + osdSz;
+          const by = sy + ph - osdSz * 1.6;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(bx, by, osdSz * 1.5, osdSz * 0.8);
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(bx + 3, by + 3, osdSz * 1.05, osdSz * 0.8 - 6);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(bx + osdSz * 1.5, by + osdSz * 0.2, 4, osdSz * 0.4);
+
+          // Center retro AF brackets
+          ctx.strokeStyle = 'rgba(74, 222, 128, 0.72)';
+          ctx.lineWidth = 2.5;
+          const bLen = Math.round(pw * 0.045);
+          const mX = sx + pw / 2;
+          const mY = sy + ph / 2;
+          const offX = Math.round(pw * 0.09);
+          const offY = Math.round(ph * 0.09);
+          // 4 corners
+          [[mX - offX, mY - offY, 1, 1], [mX + offX, mY - offY, -1, 1], [mX - offX, mY + offY, 1, -1], [mX + offX, mY + offY, -1, -1]].forEach(([cx, cy, dx, dy]) => {
+            ctx.beginPath(); ctx.moveTo(cx, cy + dy * bLen); ctx.lineTo(cx, cy); ctx.lineTo(cx + dx * bLen, cy); ctx.stroke();
+          });
+          ctx.restore();
+
+          // Right-hand tactile camera control column
+          const ctrlX = outer + padL + pw + Math.round(padR * 0.54);
+
+          // Zoom W / T rocker pill
+          const zW = Math.round(padR * 0.58);
+          const zH = Math.round(pw * 0.08);
+          const zY = outer + padT + Math.round(ph * 0.04);
+          ctx.fillStyle = isPink ? '#e11d74' : '#3f3f46';
+          drawRoundedRectPath(ctx, ctrlX - zW / 2, zY, zW, zH, zH / 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.font = `bold ${Math.round(pw * 0.026)}px "Space Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('W   T', ctrlX, zY + zH / 2);
+
+          // Green Power LED
+          ctx.fillStyle = '#22c55e';
+          ctx.shadowColor = '#22c55e';
+          ctx.shadowBlur = 10;
+          ctx.beginPath(); ctx.arc(ctrlX - Math.round(padR * 0.18), zY + zH + Math.round(pw * 0.07), Math.round(pw * 0.012), 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Circular Chrome D-Pad
+          const dR = Math.round(padR * 0.34);
+          const dY = outer + bodyH * 0.56;
+          const dGrad = ctx.createRadialGradient(ctrlX - dR * 0.3, dY - dR * 0.3, dR * 0.1, ctrlX, dY, dR);
+          dGrad.addColorStop(0, '#ffffff');
+          dGrad.addColorStop(0.7, isPink ? '#f472b6' : '#a1a1aa');
+          dGrad.addColorStop(1, isPink ? '#be185d' : '#52525b');
+          ctx.fillStyle = dGrad;
+          ctx.beginPath(); ctx.arc(ctrlX, dY, dR, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#27272a';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          // Inner center button
+          ctx.fillStyle = isPink ? '#fce7f3' : '#e4e4e7';
+          ctx.beginPath(); ctx.arc(ctrlX, dY, dR * 0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.stroke();
+
+          // MENU & PLAY small round buttons below D-pad
+          [dY + dR + Math.round(pw * 0.08), dY + dR + Math.round(pw * 0.17)].forEach((by, i) => {
+            ctx.fillStyle = isPink ? '#be185d' : '#27272a';
+            ctx.beginPath(); ctx.arc(ctrlX - Math.round(padR * 0.16), by, Math.round(pw * 0.026), 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = isPink ? '#831843' : '#27272a';
+            ctx.font = `bold ${Math.round(pw * 0.02)}px "Inter", sans-serif`;
+            ctx.textAlign = 'left';
+            ctx.fillText(i === 0 ? 'MENU' : 'PLAY', ctrlX + Math.round(padR * 0.02), by);
+          });
+
+          // Engraved logo badge bottom under LCD
+          ctx.fillStyle = isPink ? '#831843' : '#3f3f46';
+          ctx.font = `bold ${Math.round(pw * 0.032)}px "Space Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(isPink ? 'CCD-PINK  ★  RETRO DIGICAM' : `CYBER-RETRO  •  ${getFilm().name.toUpperCase()}  •  CCD`, sx + pw / 2, outer + bodyH - padB * 0.42);
+          return out;
+        }
+
+        // ---- CAMERA AROUND PIC 2: CLASSIC RANGEFINDER BODY ----
+        if (frameId === 'cam_rangefinder') {
+          const padSide = Math.round(pw * 0.105);
+          const topPlateH = Math.round(pw * 0.18);
+          const padB = Math.round(pw * 0.11);
+          const outer = Math.round(pw * 0.055);
+          const bodyW = pw + padSide * 2;
+          const bodyH = ph + topPlateH + padB;
+
+          out.width = bodyW + outer * 2;
+          out.height = bodyH + outer * 2;
+
+          ctx.fillStyle = '#0f0f12';
+          ctx.fillRect(0, 0, out.width, out.height);
+
+          // Top Shutter dial & Rewind bump
+          ctx.fillStyle = '#a1a1aa';
+          ctx.fillRect(outer + bodyW * 0.16, outer - Math.round(pw * 0.028), Math.round(pw * 0.14), Math.round(pw * 0.036));
+          ctx.fillRect(outer + bodyW * 0.72, outer - Math.round(pw * 0.024), Math.round(pw * 0.12), Math.round(pw * 0.032));
+
+          // Camera body leatherette
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.78)';
+          ctx.shadowBlur = Math.round(outer * 0.9);
+          drawRoundedRectPath(ctx, outer, outer, bodyW, bodyH, Math.round(pw * 0.065));
+          ctx.fillStyle = '#18181b';
+          ctx.fill();
+          ctx.restore();
+
+          // Brushed silver top plate clipped to top rounded corners
+          ctx.save();
+          drawRoundedRectPath(ctx, outer, outer, bodyW, bodyH, Math.round(pw * 0.065));
+          ctx.clip();
+          const tg = ctx.createLinearGradient(0, outer, out.width, outer + topPlateH * 0.78);
+          tg.addColorStop(0, '#e4e4e7');
+          tg.addColorStop(0.5, '#a1a1aa');
+          tg.addColorStop(1, '#d4d4d8');
+          ctx.fillStyle = tg;
+          ctx.fillRect(outer, outer, bodyW, Math.round(topPlateH * 0.78));
+          // Red Leica-inspired dot badge
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(outer + bodyW * 0.14, outer + topPlateH * 0.4, Math.round(pw * 0.035), 0, Math.PI * 2);
+          ctx.fill();
+          // Optical rangefinder glass window
+          ctx.fillStyle = '#09090b';
+          drawRoundedRectPath(ctx, outer + bodyW * 0.25, outer + topPlateH * 0.22, Math.round(pw * 0.14), Math.round(pw * 0.062), 6);
+          ctx.fill();
+          ctx.strokeStyle = '#52525b'; ctx.lineWidth = 3; ctx.stroke();
+          // Vintage serif nameplate
+          ctx.fillStyle = '#27272a';
+          ctx.font = `bold ${Math.round(pw * 0.044)}px "Space Mono", monospace`;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`CLASSIC M • ${getFilm().name.toUpperCase()}`, outer + bodyW * 0.90, outer + topPlateH * 0.4);
+          // Leather micro-texture below plate
+          addPaperTexture(ctx, out.width, out.height, 0.055);
+          ctx.restore();
+
+          // Photo recessed inside matte brass-rimmed viewfinder
+          const sx = outer + padSide;
+          const sy = outer + topPlateH;
+          ctx.strokeStyle = '#52525b';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(sx - 6, sy - 6, pw + 12, ph + 12);
+          ctx.drawImage(photo, sx, sy);
+
+          // Bottom exposure dial readout
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = `bold ${Math.round(pw * 0.032)}px "Space Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`1/250   F2.8   ${getFilm().iso}   ${state.dateText}`, sx + pw / 2, outer + bodyH - padB * 0.48);
+          return out;
+        }
+
+        // ---- CAMERA AROUND PIC 3: RETRO INSTANT CAM SHELL ----
+        if (frameId === 'cam_instant') {
+          const padSide = Math.round(pw * 0.12);
+          const headH = Math.round(pw * 0.34);
+          const footH = Math.round(pw * 0.15);
+          const outer = Math.round(pw * 0.055);
+          const bodyW = pw + padSide * 2;
+          const bodyH = headH + ph + footH;
+
+          out.width = bodyW + outer * 2;
+          out.height = bodyH + outer * 2;
+
+          ctx.fillStyle = '#1b1918';
+          ctx.fillRect(0, 0, out.width, out.height);
+
+          // Ivory camera shell
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.68)';
+          ctx.shadowBlur = Math.round(outer * 0.9);
+          drawRoundedRectPath(ctx, outer, outer, bodyW, bodyH, Math.round(pw * 0.08));
+          ctx.fillStyle = '#f5f0e6';
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          drawRoundedRectPath(ctx, outer, outer, bodyW, bodyH, Math.round(pw * 0.08));
+          ctx.clip();
+
+          // Dark charcoal front base behind ejecting photo
+          ctx.fillStyle = '#27272a';
+          ctx.fillRect(outer, outer + headH * 0.82, bodyW, bodyH - headH * 0.82);
+
+          // Iconic retro rainbow stripe down center top housing
+          const rainbow = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6'];
+          const stW = Math.round(pw * 0.032);
+          const stStart = outer + bodyW / 2 - (rainbow.length * stW) / 2;
+          rainbow.forEach((col, i) => {
+            ctx.fillStyle = col;
+            ctx.fillRect(stStart + i * stW, outer, stW, headH * 0.82);
+          });
+
+          // Corner viewfinder window + flash bar + red shutter button
+          ctx.fillStyle = '#18181b';
+          drawRoundedRectPath(ctx, outer + padSide, outer + headH * 0.22, Math.round(pw * 0.19), Math.round(pw * 0.15), 14);
+          ctx.fill();
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(outer + padSide + Math.round(pw * 0.095), outer + headH * 0.295, Math.round(pw * 0.042), 0, Math.PI * 2); ctx.fill();
+
+          // Flash window
+          ctx.fillStyle = '#d4d4d8';
+          drawRoundedRectPath(ctx, outer + bodyW - padSide - Math.round(pw * 0.24), outer + headH * 0.22, Math.round(pw * 0.24), Math.round(pw * 0.12), 10);
+          ctx.fill();
+
+          // Red tactile shutter button
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(outer + bodyW - padSide - Math.round(pw * 0.12), outer + headH * 0.58, Math.round(pw * 0.068), 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 4; ctx.stroke();
+
+          // Dark output ejection slot shadow
+          ctx.fillStyle = '#09090b';
+          drawRoundedRectPath(ctx, outer + padSide - 12, outer + headH - 18, pw + 24, 24, 6);
+          ctx.fill();
+
+          // Ejecting Polaroid print inside lower frame
+          const px = outer + padSide;
+          const py = outer + headH;
+          ctx.fillStyle = '#fbfaf6';
+          ctx.fillRect(px - Math.round(pw * 0.03), py - 4, pw + Math.round(pw * 0.06), ph + Math.round(footH * 0.72));
+          ctx.drawImage(photo, px, py);
+
+          drawPolaroidCaption(ctx, outer + bodyW / 2, py + ph + Math.round(footH * 0.36), pw, '#27272a', `ONE-STEP • ${state.dateText}`);
+          ctx.restore();
+          return out;
+        }
+
+        return photo;
+      }
+
+      /* ------------------------------------------------------------------
+       * 11. EDITOR RENDER & DEBOUNCE
+       * ------------------------------------------------------------------ */
+      let renderTimer = null;
+      function scheduleEditorRender(delay = 18) {
+        clearTimeout(renderTimer);
+        renderTimer = setTimeout(renderEditorCanvasNow, delay);
+      }
+
+      function renderEditorCanvasNow() {
+        if (!state.sourceCanvas) return;
+        const filtered = renderFilteredPhoto(state.sourceCanvas);
+        const finalImg = composeFrameAndCamera(filtered);
+
+        els.editorCanvas.width = finalImg.width;
+        els.editorCanvas.height = finalImg.height;
+        const ectx = els.editorCanvas.getContext('2d');
+        ectx.drawImage(finalImg, 0, 0);
+
+        if (state.justCapturedPolaroid && getFrame().type === 'paper') {
+          state.justCapturedPolaroid = false;
+          els.editorCanvas.classList.remove('developing');
+          void els.editorCanvas.offsetWidth;
+          els.editorCanvas.classList.add('developing');
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 12. UI SYNC & CAROUSELS
+       * ------------------------------------------------------------------ */
+      function buildCameraCarousels() {
+        // Live camera shelf
+        els.cameraShelf.innerHTML = FILM_PRESETS.map(f => `
+          <button data-film="${f.id}" class="film-chip flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl border transition shrink-0 ${f.id === state.filmId ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'}">
+            <span class="w-7 h-5 rounded-md border border-white/25 shadow-inner relative flex items-center justify-center" style="background: linear-gradient(145deg,#2d2d34,#161619);">
+              <span class="w-3 h-3 rounded-full border border-white/50" style="background:${f.badge};"></span>
+            </span>
+            <span class="text-[10px] font-bold tracking-tight whitespace-nowrap">${f.name}</span>
+          </button>
+        `).join('');
+
+        // Editor films strip
+        els.editorFilmsStrip.innerHTML = FILM_PRESETS.map(f => `
+          <button data-film="${f.id}" class="film-chip flex flex-col items-center gap-1.5 px-3 py-2 rounded-xl border transition shrink-0 ${f.id === state.filmId ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-[0_0_12px_rgba(255,156,42,0.2)]' : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'}">
+            <span class="w-9 h-7 rounded-md border border-white/25 flex items-center justify-center" style="background: linear-gradient(160deg,#303038,#16161a);">
+              <span class="w-4 h-4 rounded-full ring-2 ring-white/30" style="background:${f.badge};"></span>
+            </span>
+            <span class="text-[10px] font-bold whitespace-nowrap">${f.name}</span>
+          </button>
+        `).join('');
+
+        // Wire clicks on both shelves
+        document.querySelectorAll('.film-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            unlockAudio();
+            playDialTick();
+            selectFilm(btn.dataset.film);
+          });
+        });
+      }
+
+      function buildFramesCarousel() {
+        els.editorFramesStrip.innerHTML = FRAME_PRESETS.map(fr => `
+          <button data-frame="${fr.id}" class="frame-chip flex flex-col items-center gap-1.5 px-2.5 py-2 rounded-xl border transition shrink-0 min-w-[74px] ${fr.id === state.frameId ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'}">
+            <span class="w-9 h-10 rounded-md border border-white/25 shadow-inner relative flex items-center justify-center overflow-hidden" style="background:${fr.preview};">
+              ${fr.type === 'camera' ? '<span class="w-5 h-3.5 bg-zinc-900/85 border border-white/50 rounded-[2px]"></span>' : fr.id === 'polaroid' || fr.id === 'polaroid_cream' || fr.id === 'instax' || fr.id === 'washi' ? '<span class="w-6 h-5 bg-zinc-800/85 -translate-y-1 rounded-[1px]"></span>' : fr.id === 'polaroid_black' ? '<span class="w-6 h-5 bg-zinc-500/85 -translate-y-1 rounded-[1px]"></span>' : ''}
+            </span>
+            <span class="text-[10px] font-semibold whitespace-nowrap">${fr.name}</span>
+          </button>
+        `).join('');
+
+        document.querySelectorAll('.frame-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            unlockAudio();
+            playDialTick();
+            state.frameId = btn.dataset.frame;
+            buildFramesCarousel();
+            applyLivePreviewStyles();
+            if (state.view === 'editor') scheduleEditorRender(10);
+          });
+        });
+      }
+
+      function selectFilm(filmId) {
+        state.filmId = filmId;
+        const p = getFilm().params;
+        state.grain = p.grain;
+        state.bloom = p.bloom;
+        state.vignette = p.vignette;
+        state.leakType = p.leakDefault;
+        state.leakPower = p.leakPower;
+        state.exp = 0;
+        state.warmth = 0;
+        state.contrast = 0;
+        state.fade = 0;
+        syncSlidersToState();
+        buildCameraCarousels();
+        applyLivePreviewStyles();
+        els.editorFilmDesc.textContent = getFilm().desc;
+        if (state.view === 'editor') scheduleEditorRender(10);
+      }
+
+      function syncSlidersToState() {
+        els.slGrain.value = state.grain; els.valGrain.textContent = state.grain + '%';
+        els.slBloom.value = state.bloom; els.valBloom.textContent = state.bloom + '%';
+        els.slVignette.value = state.vignette; els.valVignette.textContent = state.vignette + '%';
+        els.slLeak.value = state.leakPower; els.valLeak.textContent = state.leakPower + '%';
+        els.slExp.value = state.exp; els.valExp.textContent = state.exp;
+        els.slWarmth.value = state.warmth; els.valWarmth.textContent = state.warmth;
+        els.slContrast.value = state.contrast; els.valContrast.textContent = state.contrast;
+        els.slFade.value = state.fade; els.valFade.textContent = state.fade;
+        els.inputDate.value = state.dateText;
+        els.inputCaption.value = state.caption;
+
+        // Toggles
+        const setToggle = (el, on) => {
+          el.classList.toggle('bg-amber-500/20', on);
+          el.classList.toggle('border-amber-400/45', on);
+          el.classList.toggle('text-amber-200', on);
+          el.classList.toggle('bg-white/5', !on);
+          el.classList.toggle('border-white/10', !on);
+          el.classList.toggle('text-zinc-300', !on);
+        };
+        setToggle(els.fxDateToggle, state.dateStampOn);
+        setToggle(els.fxDustToggle, state.dust);
+        setToggle(els.fxFisheyeToggle, state.fisheye);
+        setToggle(els.btnCamFisheye, state.fisheye);
+
+        document.querySelectorAll('.leak-btn').forEach(b => {
+          const active = b.dataset.leak === state.leakType;
+          b.classList.toggle('border-amber-400', active);
+          b.classList.toggle('bg-amber-500/25', active);
+          b.classList.toggle('border-white/15', !active);
+          b.classList.toggle('bg-white/5', !active);
+        });
+      }
+
+      function switchView(nextView) {
+        state.view = nextView;
+        if (nextView === 'editor') {
+          els.viewCamera.classList.add('hidden');
+          els.viewEditor.classList.remove('hidden');
+          els.viewEditor.classList.add('flex');
+          els.btnBackCam.classList.remove('hidden');
+          els.btnBackCam.classList.add('flex');
+          els.brandBadge.classList.add('hidden');
+          renderEditorCanvasNow();
+          if (navigator.share) els.btnShare.classList.remove('hidden');
+        } else {
+          els.viewEditor.classList.add('hidden');
+          els.viewEditor.classList.remove('flex');
+          els.viewCamera.classList.remove('hidden');
+          els.btnBackCam.classList.add('hidden');
+          els.btnBackCam.classList.remove('flex');
+          els.brandBadge.classList.remove('hidden');
+          applyLivePreviewStyles();
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 13. CAPTURE, IMPORT & SAMPLE LOADING
+       * ------------------------------------------------------------------ */
+      function triggerFlashEffect() {
+        els.flashOverlay.classList.remove('flash-active');
+        void els.flashOverlay.offsetWidth;
+        els.flashOverlay.classList.add('flash-active');
+      }
+
+      async function executeShutter() {
+        if (state.isTimerRunning) return;
+        await unlockAudio();
+
+        if (!state.stream) {
+          // If no live stream, open sample shots picker cleanly
+          els.modalSamples.classList.remove('hidden');
+          showToast('Pick a sample shot or tap Add Photo');
+          return;
+        }
+
+        if (state.timerSec > 0) {
+          state.isTimerRunning = true;
+          els.countdownOverlay.classList.remove('hidden');
+          els.countdownOverlay.classList.add('flex');
+          for (let s = state.timerSec; s >= 1; s--) {
+            els.countdownNum.textContent = String(s);
+            playBeep();
+            await new Promise(r => setTimeout(r, 920));
+          }
+          els.countdownOverlay.classList.add('hidden');
+          els.countdownOverlay.classList.remove('flex');
+          state.isTimerRunning = false;
+        }
+
+        const captured = cropToRatioCanvas(els.video, state.ratio);
+        if (!captured) {
+          showToast('Camera frame not ready yet');
+          return;
+        }
+
+        const isPol = getFrame().type === 'paper';
+        playShutterSound(isPol);
+        if (state.flashOn) triggerFlashEffect();
+        else {
+          els.flashOverlay.style.opacity = '0.35';
+          setTimeout(() => { els.flashOverlay.style.opacity = '0'; }, 90);
+        }
+
+        state.leakSeed = Math.floor(Math.random() * 99999);
+        state.sourceCanvas = captured;
+        state.justCapturedPolaroid = isPol;
+        switchView('editor');
+        saveCurrentToRoll(true);
+        showToast(isPol ? 'Polaroid print developing!' : `Captured with ${getFilm().name}`);
+      }
+
+      function handleUploadedFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            const maxSide = 1120;
+            let w = img.naturalWidth;
+            let h = img.naturalHeight;
+            if (w > h && w > maxSide) { h = Math.round(h * (maxSide / w)); w = maxSide; }
+            else if (h >= w && h > maxSide) { w = Math.round(w * (maxSide / h)); h = maxSide; }
+            c.width = w;
+            c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            state.sourceCanvas = c;
+            state.leakSeed = Math.floor(Math.random() * 99999);
+            state.justCapturedPolaroid = getFrame().type === 'paper';
+            switchView('editor');
+            showToast('Photo imported — try Polaroid or Cam frames!');
+          };
+          img.onerror = () => showToast('Could not read that image file');
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function loadSampleScene(scene) {
+        state.sourceCanvas = buildSampleCanvas(scene, 880, 1173);
+        state.leakSeed = Math.floor(Math.random() * 99999);
+        if (scene === 'tokyo' && state.filmId === 'ccd_r') {
+          selectFilm('halo_800');
+        } else if (scene === 'sunset' && state.filmId === 'ccd_r') {
+          selectFilm('gold_200');
+        }
+        state.justCapturedPolaroid = getFrame().type === 'paper';
+        els.modalSamples.classList.add('hidden');
+        switchView('editor');
+        showToast(`Loaded ${scene === 'tokyo' ? 'Neon Night' : scene === 'cafe' ? 'Morning Cafe' : 'Sunset'} sample`);
+      }
+
+      /* ------------------------------------------------------------------
+       * 14. FILM ROLL PERSISTENCE (Safe LocalStorage)
+       * ------------------------------------------------------------------ */
+      function loadRoll() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) state.roll = parsed;
+          }
+        } catch (e) {
+          state.roll = [];
+        }
+        updateRollBadge();
+      }
+
+      function persistRoll() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.roll.slice(0, 18)));
+        } catch (e) {
+          // Storage quota exceeded on small browsers; keep in memory safely
+        }
+      }
+
+      function updateRollBadge() {
+        const count = state.roll.length;
+        els.lcdCounter.textContent = `${String(count).padStart(2, '0')}/36`;
+        els.rollCountLabel.textContent = `${count} exposure${count === 1 ? '' : 's'} saved locally`;
+        if (count > 0) {
+          els.rollBadge.textContent = String(count);
+          els.rollBadge.classList.remove('hidden');
+          els.rollThumbImg.src = state.roll[0].thumbUrl || state.roll[0].dataUrl;
+          els.rollThumbImg.classList.remove('hidden');
+          els.rollThumbIcon.classList.add('hidden');
+        } else {
+          els.rollBadge.classList.add('hidden');
+          els.rollThumbImg.classList.add('hidden');
+          els.rollThumbIcon.classList.remove('hidden');
+        }
+      }
+
+      function saveCurrentToRoll(silent = false) {
+        if (!state.sourceCanvas) return;
+        try {
+          const rendered = els.editorCanvas;
+          // Create compact thumbnail JPEG so localStorage handles many photos smoothly
+          const thumbW = 420;
+          const thumbH = Math.round(rendered.height * (thumbW / rendered.width));
+          const tc = document.createElement('canvas');
+          tc.width = thumbW; tc.height = thumbH;
+          tc.getContext('2d').drawImage(rendered, 0, 0, thumbW, thumbH);
+          const thumbUrl = tc.toDataURL('image/jpeg', 0.80);
+
+          const entry = {
+            id: Date.now(),
+            thumbUrl,
+            dataUrl: thumbUrl,
+            filmName: getFilm().name,
+            frameName: getFrame().name,
+            dateText: state.dateText
+          };
+          state.roll.unshift(entry);
+          if (state.roll.length > 24) state.roll.pop();
+          persistRoll();
+          updateRollBadge();
+          if (!silent) showToast('Saved exposure to Film Roll!');
+        } catch (err) {
+          if (!silent) showToast('Saved in session');
+        }
+      }
+
+      function renderRollModal() {
+        if (state.roll.length === 0) {
+          els.rollGrid.innerHTML = `
+            <div class="col-span-full py-16 text-center text-zinc-500">
+              <p class="text-sm font-medium text-zinc-300 mb-1">Your Film Roll is Empty</p>
+              <p class="text-xs">Snap a photo or import from your gallery and tap Save Roll.</p>
+            </div>`;
+          return;
+        }
+        els.rollGrid.innerHTML = state.roll.map((item, idx) => `
+          <div class="rounded-xl overflow-hidden bg-zinc-900 border border-white/15 flex flex-col shadow-lg">
+            <div class="relative aspect-[4/5] bg-black flex items-center justify-center p-1.5">
+              <img src="${item.thumbUrl}" alt="${item.filmName}" class="max-w-full max-h-full object-contain rounded" />
+              <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-mono text-amber-300">#${String(state.roll.length - idx).padStart(2, '0')}</span>
+            </div>
+            <div class="px-2 py-1.5 flex items-center justify-between border-t border-white/10">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold text-zinc-100 truncate">${item.filmName}</p>
+                <p class="text-[9px] font-mono text-zinc-400 truncate">${item.frameName}</p>
+              </div>
+              <button data-dl-idx="${idx}" class="roll-dl-btn px-2 py-1 rounded-lg bg-amber-500/20 text-[9px] font-bold text-amber-300 border border-amber-400/30 active:scale-95">Save</button>
+            </div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.roll-dl-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const it = state.roll[Number(btn.dataset.dlIdx)];
+            if (it) downloadDataUrl(it.dataUrl, `filmcam-${it.id}.jpg`);
+          });
+        });
+      }
+
+      /* ------------------------------------------------------------------
+       * 15. EXPORT PNG & WEB SHARE
+       * ------------------------------------------------------------------ */
+      function downloadDataUrl(url, filename) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      function downloadEditorPng() {
+        if (!state.sourceCanvas) return;
+        try {
+          const url = els.editorCanvas.toDataURL('image/png');
+          const safeFilm = state.filmId.replace(/[^a-z0-9_-]/gi, '');
+          const safeFrame = state.frameId.replace(/[^a-z0-9_-]/gi, '');
+          downloadDataUrl(url, `filmcam-${safeFilm}-${safeFrame}-${Date.now()}.png`);
+          showToast('Saved high-res PNG to your device!');
+        } catch (err) {
+          showToast('Export blocked — try downloading again');
+        }
+      }
+
+      async function shareEditorPng() {
+        if (!navigator.share || !state.sourceCanvas) return;
+        try {
+          els.editorCanvas.toBlob(async (blob) => {
+            if (!blob) return;
+            const file = new File([blob], `filmcam-${Date.now()}.png`, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: 'Film Cam Shot', files: [file] });
+            } else {
+              downloadEditorPng();
+            }
+          }, 'image/png');
+        } catch (err) {
+          // User dismissed share sheet
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 16. EVENT LISTENERS
+       * ------------------------------------------------------------------ */
+      function bindEvents() {
+        // Header hardware controls
+        els.btnBackCam.addEventListener('click', () => { playDialTick(); switchView('camera'); });
+        els.btnFlash.addEventListener('click', () => {
+          state.flashOn = !state.flashOn;
+          els.btnFlash.classList.toggle('text-amber-300', state.flashOn);
+          els.btnFlash.classList.toggle('bg-amber-500/20', state.flashOn);
+          els.btnFlash.classList.toggle('text-zinc-300', !state.flashOn);
+          playDialTick();
+          showToast(state.flashOn ? 'Flash ON' : 'Flash OFF');
+        });
+        els.btnSound.addEventListener('click', () => {
+          state.soundOn = !state.soundOn;
+          els.btnSound.classList.toggle('text-amber-300', state.soundOn);
+          els.btnSound.classList.toggle('text-zinc-500', !state.soundOn);
+          showToast(state.soundOn ? 'Shutter sound ON' : 'Silent mode ON');
+        });
+
+        // Viewfinder tap-to-focus ring animation
+        els.viewfinder.addEventListener('click', (e) => {
+          if (!state.stream) return;
+          const rect = els.viewfinder.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          els.focusBox.style.left = `${x}px`;
+          els.focusBox.style.top = `${y}px`;
+          els.focusBox.classList.remove('hidden', 'focus-ring');
+          void els.focusBox.offsetWidth;
+          els.focusBox.classList.add('focus-ring');
+        });
+
+        // Secondary Camera Strip
+        els.btnRatio.addEventListener('click', () => {
+          const order = ['3:4', '1:1', '4:3'];
+          state.ratio = order[(order.indexOf(state.ratio) + 1) % order.length];
+          els.btnRatio.textContent = state.ratio;
+          applyLivePreviewStyles();
+          playDialTick();
+        });
+        els.btnGrid.addEventListener('click', () => {
+          state.gridOn = !state.gridOn;
+          els.btnGrid.classList.toggle('text-amber-300', state.gridOn);
+          els.btnGrid.classList.toggle('border-amber-400/40', state.gridOn);
+          applyLivePreviewStyles();
+          playDialTick();
+        });
+        els.btnTimer.addEventListener('click', () => {
+          const order = [0, 3, 10];
+          state.timerSec = order[(order.indexOf(state.timerSec) + 1) % order.length];
+          els.btnTimer.textContent = state.timerSec ? `${state.timerSec}s` : 'Timer';
+          els.hudTimer.textContent = `${state.timerSec}S`;
+          els.hudTimer.classList.toggle('hidden', state.timerSec === 0);
+          playDialTick();
+        });
+        els.btnCamFisheye.addEventListener('click', () => {
+          state.fisheye = !state.fisheye;
+          syncSlidersToState();
+          applyLivePreviewStyles();
+          playDialTick();
+        });
+        els.btnFlip.addEventListener('click', () => {
+          state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+          playDialTick();
+          startCamera();
+        });
+        els.btnZoomToggle.addEventListener('click', () => {
+          const zooms = [1.0, 1.5, 2.0];
+          state.zoom = zooms[(zooms.indexOf(state.zoom) + 1) % zooms.length];
+          els.zoomVal.textContent = `${state.zoom.toFixed(1)}x`;
+          applyLivePreviewStyles();
+          playDialTick();
+        });
+        els.btnQuickFrame.addEventListener('click', () => {
+          const idx = FRAME_PRESETS.findIndex(f => f.id === state.frameId);
+          state.frameId = FRAME_PRESETS[(idx + 1) % FRAME_PRESETS.length].id;
+          buildFramesCarousel();
+          applyLivePreviewStyles();
+          playDialTick();
+          showToast(`Frame: ${getFrame().name}`);
+        });
+
+        // Camera Shutter & Inputs
+        els.btnShutter.addEventListener('click', executeShutter);
+        els.btnRetryCam.addEventListener('click', startCamera);
+        els.btnImportPhoto.addEventListener('click', () => els.fileInput.click());
+        els.btnFallbackUpload.addEventListener('click', () => els.fileInput.click());
+        els.btnEditorImport.addEventListener('click', () => els.fileInput.click());
+        els.fileInput.addEventListener('change', (e) => {
+          handleUploadedFile(e.target.files[0]);
+          e.target.value = '';
+        });
+
+        // Sample Shots Modal
+        els.btnSamplesQuick.addEventListener('click', () => els.modalSamples.classList.remove('hidden'));
+        els.btnCloseSamples.addEventListener('click', () => els.modalSamples.classList.add('hidden'));
+        document.querySelectorAll('.sample-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            unlockAudio();
+            playDialTick();
+            loadSampleScene(btn.dataset.sample);
+          });
+        });
+
+        // Film Roll Modal
+        els.btnOpenRoll.addEventListener('click', () => {
+          renderRollModal();
+          els.modalRoll.classList.remove('hidden');
+        });
+        els.btnCloseRoll.addEventListener('click', () => els.modalRoll.classList.add('hidden'));
+        els.btnClearRoll.addEventListener('click', () => {
+          if (state.roll.length === 0) return;
+          els.modalConfirm.classList.remove('hidden');
+          els.modalConfirm.classList.add('flex');
+        });
+        els.btnConfirmCancel.addEventListener('click', () => {
+          els.modalConfirm.classList.add('hidden');
+          els.modalConfirm.classList.remove('flex');
+        });
+        els.btnConfirmYes.addEventListener('click', () => {
+          state.roll = [];
+          persistRoll();
+          updateRollBadge();
+          renderRollModal();
+          els.modalConfirm.classList.add('hidden');
+          els.modalConfirm.classList.remove('flex');
+          showToast('Film Roll cleared');
+        });
+
+        // Editor Tabs
+        const setTab = (tabName) => {
+          document.querySelectorAll('.editor-tab').forEach(t => {
+            const active = t.dataset.tab === tabName;
+            t.classList.toggle('bg-amber-500/20', active);
+            t.classList.toggle('text-amber-300', active);
+            t.classList.toggle('border-amber-400/35', active);
+            t.classList.toggle('text-zinc-400', !active);
+            t.classList.toggle('border-transparent', !active);
+          });
+          document.querySelectorAll('.tab-panel').forEach(p => {
+            p.classList.toggle('hidden', p.id !== `panel-${tabName}`);
+          });
+        };
+        document.querySelectorAll('.editor-tab').forEach(t => {
+          t.addEventListener('click', () => setTab(t.dataset.tab));
+        });
+        els.btnEditCaptionJump.addEventListener('click', () => {
+          setTab('adjust');
+          setTimeout(() => els.inputCaption.focus(), 60);
+        });
+
+        // Effect Toggles
+        els.fxDateToggle.addEventListener('click', () => {
+          state.dateStampOn = !state.dateStampOn;
+          syncSlidersToState();
+          scheduleEditorRender(10);
+        });
+        els.fxDustToggle.addEventListener('click', () => {
+          state.dust = !state.dust;
+          syncSlidersToState();
+          scheduleEditorRender(10);
+        });
+        els.fxFisheyeToggle.addEventListener('click', () => {
+          state.fisheye = !state.fisheye;
+          syncSlidersToState();
+          scheduleEditorRender(20);
+        });
+        els.fxShuffleLeak.addEventListener('click', () => {
+          state.leakSeed = Math.floor(Math.random() * 99999);
+          if (state.leakType === 'none') state.leakType = 'amber';
+          syncSlidersToState();
+          scheduleEditorRender(10);
+          showToast('New random light leak');
+        });
+        document.querySelectorAll('.leak-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.leakType = b.dataset.leak;
+            syncSlidersToState();
+            scheduleEditorRender(10);
+          });
+        });
+
+        // Effect & Adjust Sliders
+        const bindSlider = (el, valEl, key, suffix = '') => {
+          el.addEventListener('input', () => {
+            state[key] = Number(el.value);
+            valEl.textContent = `${state[key]}${suffix}`;
+            scheduleEditorRender(32);
+          });
+        };
+        bindSlider(els.slGrain, els.valGrain, 'grain', '%');
+        bindSlider(els.slBloom, els.valBloom, 'bloom', '%');
+        bindSlider(els.slVignette, els.valVignette, 'vignette', '%');
+        bindSlider(els.slLeak, els.valLeak, 'leakPower', '%');
+        bindSlider(els.slExp, els.valExp, 'exp');
+        bindSlider(els.slWarmth, els.valWarmth, 'warmth');
+        bindSlider(els.slContrast, els.valContrast, 'contrast');
+        bindSlider(els.slFade, els.valFade, 'fade');
+
+        els.inputCaption.addEventListener('input', () => {
+          state.caption = els.inputCaption.value;
+          scheduleEditorRender(30);
+        });
+        els.inputDate.addEventListener('input', () => {
+          state.dateText = els.inputDate.value;
+          scheduleEditorRender(30);
+        });
+        els.btnResetAdjust.addEventListener('click', () => {
+          state.exp = 0; state.warmth = 0; state.contrast = 0; state.fade = 0;
+          syncSlidersToState();
+          scheduleEditorRender(15);
+          showToast('Sliders reset');
+        });
+
+        // Export Actions
+        els.btnSaveRoll.addEventListener('click', () => saveCurrentToRoll(false));
+        els.btnDownload.addEventListener('click', downloadEditorPng);
+        els.btnShare.addEventListener('click', shareEditorPng);
+      }
+
+      /* ------------------------------------------------------------------
+       * 17. BOOTSTRAP APP
+       * ------------------------------------------------------------------ */
+      window.addEventListener('load', () => {
+        populateSampleThumbnails();
+        buildCameraCarousels();
+        buildFramesCarousel();
+        syncSlidersToState();
+        loadRoll();
+        bindEvents();
+        applyLivePreviewStyles();
+        startCamera();
+
+        // Register Service Worker for offline PWA support (only over HTTPS or localhost)
+        if (
+          'serviceWorker' in navigator &&
+          (window.location.protocol === 'https:' ||
+            window.location.hostname === 'localhost' ||
+            window.location.hostname === '127.0.0.1')
+        ) {
+          navigator.serviceWorker
+            .register('./sw.js')
+            .catch(() => {
+              // Ignore registration failure inside restricted preview sandboxes
+            });
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>
